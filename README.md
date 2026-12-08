@@ -48,7 +48,7 @@ tests/                   Unit tests (run in CI)
 ## Getting started
 
 ```bash
-git clone https://github.com/<owner>/sitting-posture-ai.git
+git clone https://github.com/Adilkrab/sitting-posture-ai.git
 cd sitting-posture-ai
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
