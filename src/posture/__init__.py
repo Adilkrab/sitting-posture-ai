@@ -1,0 +1,1 @@
+"""Sitting posture classification package."""

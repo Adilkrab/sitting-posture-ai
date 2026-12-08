@@ -1,0 +1,12 @@
+# Replace the placeholders with GitHub usernames, then uncomment.
+# Owners are automatically requested for review on PRs touching their files.
+
+# /src/posture/data/                         @all-team
+# /src/posture/features/mediapipe_features.py @member1 @member2
+# /src/posture/features/geometry.py          @member1 @member2
+# /src/posture/features/mobilenet_features.py @member3 @member4
+# /src/posture/features/engineering.py       @member5
+# /src/posture/models/  /src/posture/training/ @member6 @member7 @member8 @member9
+# /src/posture/evaluation/                   @member10
+# /src/posture/app/                          @member11
+# /reports/                                  @report-lead1 @report-lead2
