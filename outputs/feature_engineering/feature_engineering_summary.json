@@ -1,0 +1,50 @@
+{
+  "n_images": 961,
+  "split_counts": {
+    "train": 616,
+    "test": 213,
+    "val": 132
+  },
+  "class_counts_per_split": {
+    "test": {
+      "good": 92,
+      "side_lean": 44,
+      "slouching": 38,
+      "slumping": 39
+    },
+    "train": {
+      "good": 297,
+      "side_lean": 115,
+      "slouching": 109,
+      "slumping": 95
+    },
+    "val": {
+      "good": 58,
+      "side_lean": 31,
+      "slouching": 26,
+      "slumping": 17
+    }
+  },
+  "excluded_images_no_mediapipe": [
+    "qiyang/bad posture/slumping/qiyang-slumping (17).jpg",
+    "qiyang/bad posture/slumping/qiyang-slumping (2).jpg",
+    "qiyang/bad posture/slumping/qiyang-slumping (7).jpg",
+    "weiming/bad posture/slouching/Slouching_002(1).jpg",
+    "weiming/bad posture/slouching/Slouching_003(1).jpg",
+    "weiming/bad posture/slumping/Slumping_001(1).jpg",
+    "weiming/good posture/IMG_20261205_231013.jpg",
+    "xinning/bad/slouching/xinning007-slouching.jpg",
+    "xinning/bad/slumping/xinning013-slumping.jpg",
+    "xinning/good/xinning012-healthy.png",
+    "yisha/bad/side lean/WIN_20261206_20_38_42_Pro.jpg"
+  ],
+  "set_A_features": 66,
+  "set_B_features": 161,
+  "set_B_chosen": "PCA 90% var (pretrained 576-d)",
+  "mediapipe_columns_dropped": [
+    "min_wrist_to_nose_dist",
+    "left_elbow_angle_deg",
+    "right_elbow_angle_deg"
+  ],
+  "fitted_on_train_rows": 616
+}

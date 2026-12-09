@@ -1,0 +1,37 @@
+image_id,action,reason
+cynjyie/bad posture/Slouching /cynjyie-slouching (7).jpeg,remove,exact duplicate of cynjyie/bad posture/Side lean/cynjyie-sidelean (16).jpeg
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 10.01 PM #2.jpeg,remove,exact duplicate of cynjyie/bad posture/Side lean/cynjyie-sidelean (8).jpeg
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 10.03 PM #2.jpeg,remove,exact duplicate of cynjyie/bad posture/Side lean/cynjyie-sidelean (11).jpeg
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 9.57 PM.jpeg,remove,exact duplicate of cynjyie/bad posture/Slouching /cynjyie-slouching (2).jpeg
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 9.58 PM #4.jpeg,remove,exact duplicate of cynjyie/bad posture/Side lean/cynjyie-sidelean (4).jpeg
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 9.58 PM #5.jpeg,remove,exact duplicate of cynjyie/bad posture/Side lean/cynjyie-sidelean (5).jpeg
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 9.59 PM #2.jpeg,remove,exact duplicate of cynjyie/bad posture/Side lean/cynjyie-sidelean (6).jpeg
+cynjyie/good posture/Photo on 04-12-2026 at 5.30 PM.jpg,remove,exact duplicate of cynjyie/good posture/Photo on 04-12-2026 at 5.30 PM(1).jpg
+karwai/good posture/WIN_20261205_23_26_40_Pro.jpg,remove,exact duplicate of karwai/good posture/WIN_20261205_23_26_40_Pro(1).jpg
+qiyang/bad posture/slumping/qiyang-slumping (15).jpg,remove,exact duplicate of qiyang/bad posture/side lean/qiyang-sidelean (19).jpg
+qiyang/bad posture/slumping/qiyang-slumping (18).jpg,remove,exact duplicate of qiyang/bad posture/side lean/qiyang-sidelean (18).jpg
+qiyang/bad posture/slumping/qiyang-slumping.jpg,remove,exact duplicate of qiyang/bad posture/slumping/qiyang-slumping (16).jpg
+weiming/bad posture/side lean/Side_Lean_011(1).jpg,remove,exact duplicate of weiming/bad posture/side lean/Side_Lean_011(1)-1.jpg
+weiming/bad posture/side lean/Side_Lean_012(1).jpg,remove,exact duplicate of weiming/bad posture/side lean/Side_Lean_012(1)-1.jpg
+weiming/bad posture/side lean/Side_Lean_013(1).jpg,remove,exact duplicate of weiming/bad posture/side lean/Side_Lean_013(1)-1.jpg
+weiming/bad posture/side lean/Side_Lean_014(1).jpg,remove,exact duplicate of weiming/bad posture/side lean/Side_Lean_014(1)-1.jpg
+cynjyie/bad posture/Slouching /cynjyie-slouching (2).jpeg,remove,near-duplicate across classes (conflicting labels)
+cynjyie/bad posture/Side lean/cynjyie-sidelean (4).jpeg,remove,near-duplicate across classes (conflicting labels)
+cynjyie/bad posture/Side lean/cynjyie-sidelean (5).jpeg,remove,near-duplicate across classes (conflicting labels)
+cynjyie/bad posture/Slumping /Photo on 03-12-2026 at 9.59 PM #2.jpeg,remove,near-duplicate across classes (conflicting labels)
+kevin/bad/side lean/kevin100-side-leaning.jpg,remove,posture does not match class label
+kevin/bad/slumping/kevin008-slumping.jpg,remove,posture does not match class label
+qiyang/bad posture/slumping/qiyang-slumping (18).jpg,remove,near-duplicate across classes (conflicting labels)
+weiming/good posture/IMG_20261205_231032.jpg,remove,posture does not match class label
+weiming/bad posture/slumping/Slumping_002(1).jpg,remove,posture does not match class label
+cynjyie/bad posture/Side lean/cynjyie-sidelean (16).jpeg,relabel -> slouching,manual check
+kevin/bad/slumping/kevin007-slumping.jpg,relabel -> slouching,manual check
+kevin/bad/slumping/kevin079-slumping.jpg,relabel -> good,manual check
+kevin/bad/slumping/kevin080-slumping.jpg,relabel -> good,manual check
+kevin/good/kevin010-healthy.jpg,relabel -> slouching,manual check
+kevin/good/kevin011-healthy.jpg,relabel -> slouching,manual check
+kevin/bad/slumping/kevin070-slumping.jpg,relabel -> good,manual check
+kevin/bad/slouching/kevin081-slouching&head-forward.jpg,relabel -> good,manual check
+moaaz/bad posture/slouching/WIN_20261205_18_28_15_Pro.jpg,relabel -> side_lean,manual check
+moaaz/bad posture/slumping/WIN_20261205_18_29_05_Pro.jpg,relabel -> side_lean,manual check
+qiyang/bad posture/slumping/qiyang-slumping (15).jpg,relabel -> side_lean,manual check
