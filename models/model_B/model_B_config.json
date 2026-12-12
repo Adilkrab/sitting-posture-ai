@@ -1,0 +1,36 @@
+{
+  "model": "Model B: MediaPipe + MobileNetV3 + MLP",
+  "feature_set": "B",
+  "input_dim": 161,
+  "classes": [
+    "good",
+    "side_lean",
+    "slouching",
+    "slumping"
+  ],
+  "transformer": "models/feature_engineering/set_B_transformer.joblib",
+  "params": {
+    "hidden_units": [
+      256
+    ],
+    "dropout": 0.4,
+    "l2": 0.0001,
+    "lr": 0.001,
+    "input_noise": 0.0,
+    "batch_norm": false,
+    "batch_size": 32
+  },
+  "epochs_trained": 28,
+  "best_epoch": 3,
+  "val_accuracy": 0.6288,
+  "val_macro_f1": 0.566,
+  "val_macro_f1_over_seeds": [
+    0.566,
+    0.5723,
+    0.6366,
+    0.5721,
+    0.5941
+  ],
+  "n_params": 42500,
+  "tensorflow_version": "2.21.0"
+}

@@ -1,0 +1,214 @@
+image_id,participant_id,true,pred,correct,p_good,p_side_lean,p_slouching,p_slumping
+qiyang/bad posture/side lean/qiyang-sidelean (1).jpg,qiyang,side_lean,side_lean,True,0.0201,0.7899,0.0825,0.1075
+qiyang/bad posture/side lean/qiyang-sidelean (10).jpg,qiyang,side_lean,side_lean,True,0.174,0.7871,0.0186,0.0203
+qiyang/bad posture/side lean/qiyang-sidelean (11).jpg,qiyang,side_lean,side_lean,True,0.078,0.5379,0.0887,0.2954
+qiyang/bad posture/side lean/qiyang-sidelean (12).jpg,qiyang,side_lean,good,False,0.4554,0.429,0.0204,0.0951
+qiyang/bad posture/side lean/qiyang-sidelean (13).jpg,qiyang,side_lean,side_lean,True,0.0938,0.6962,0.0332,0.1768
+qiyang/bad posture/side lean/qiyang-sidelean (14).jpg,qiyang,side_lean,good,False,0.7161,0.1773,0.0468,0.0598
+qiyang/bad posture/side lean/qiyang-sidelean (15).jpg,qiyang,side_lean,good,False,0.6476,0.307,0.0224,0.023
+qiyang/bad posture/side lean/qiyang-sidelean (16).jpg,qiyang,side_lean,good,False,0.7676,0.1729,0.0324,0.0272
+qiyang/bad posture/side lean/qiyang-sidelean (17).jpg,qiyang,side_lean,side_lean,True,0.3309,0.5436,0.0796,0.0459
+qiyang/bad posture/side lean/qiyang-sidelean (18).jpg,qiyang,side_lean,side_lean,True,0.1276,0.8422,0.0145,0.0156
+qiyang/bad posture/side lean/qiyang-sidelean (19).jpg,qiyang,side_lean,good,False,0.8167,0.08,0.0359,0.0674
+qiyang/bad posture/side lean/qiyang-sidelean (2).jpg,qiyang,side_lean,side_lean,True,0.0862,0.4712,0.328,0.1145
+qiyang/bad posture/side lean/qiyang-sidelean (20).jpg,qiyang,side_lean,good,False,0.3908,0.2985,0.2362,0.0745
+qiyang/bad posture/side lean/qiyang-sidelean (3).jpg,qiyang,side_lean,side_lean,True,0.0134,0.9172,0.0614,0.008
+qiyang/bad posture/side lean/qiyang-sidelean (4).jpg,qiyang,side_lean,side_lean,True,0.0039,0.9735,0.0143,0.0084
+qiyang/bad posture/side lean/qiyang-sidelean (5).jpg,qiyang,side_lean,side_lean,True,0.146,0.661,0.0692,0.1238
+qiyang/bad posture/side lean/qiyang-sidelean (6).jpg,qiyang,side_lean,side_lean,True,0.3245,0.4739,0.1889,0.0126
+qiyang/bad posture/side lean/qiyang-sidelean (7).jpg,qiyang,side_lean,good,False,0.7854,0.1509,0.0567,0.007
+qiyang/bad posture/side lean/qiyang-sidelean (8).jpg,qiyang,side_lean,side_lean,True,0.1079,0.7512,0.0747,0.0663
+qiyang/bad posture/side lean/qiyang-sidelean (9).jpg,qiyang,side_lean,side_lean,True,0.1895,0.4797,0.2609,0.0699
+qiyang/bad posture/side lean/qiyang-sidelean(21).jpg,qiyang,side_lean,side_lean,True,0.2385,0.6643,0.0922,0.005
+qiyang/bad posture/slouching/qiyang-slouching (1).jpg,qiyang,slouching,side_lean,False,0.0648,0.605,0.322,0.0083
+qiyang/bad posture/slouching/qiyang-slouching (10).jpg,qiyang,slouching,slouching,True,0.0085,0.3531,0.6247,0.0137
+qiyang/bad posture/slouching/qiyang-slouching (11).jpg,qiyang,slouching,side_lean,False,0.0379,0.4828,0.4653,0.0139
+qiyang/bad posture/slouching/qiyang-slouching (12).jpg,qiyang,slouching,slouching,True,0.017,0.2118,0.7499,0.0213
+qiyang/bad posture/slouching/qiyang-slouching (13).jpg,qiyang,slouching,slouching,True,0.0169,0.0571,0.9147,0.0113
+qiyang/bad posture/slouching/qiyang-slouching (14).jpg,qiyang,slouching,slouching,True,0.3321,0.1691,0.4699,0.0289
+qiyang/bad posture/slouching/qiyang-slouching (16).jpg,qiyang,slouching,side_lean,False,0.1432,0.4164,0.4151,0.0253
+qiyang/bad posture/slouching/qiyang-slouching (17).jpg,qiyang,slouching,good,False,0.8742,0.0508,0.0374,0.0376
+qiyang/bad posture/slouching/qiyang-slouching (18).jpg,qiyang,slouching,side_lean,False,0.2956,0.5138,0.1694,0.0213
+qiyang/bad posture/slouching/qiyang-slouching (19).jpg,qiyang,slouching,slouching,True,0.0,0.0142,0.9857,1e-04
+qiyang/bad posture/slouching/qiyang-slouching (2).jpg,qiyang,slouching,side_lean,False,0.1286,0.4898,0.37,0.0116
+qiyang/bad posture/slouching/qiyang-slouching (20).jpg,qiyang,slouching,slouching,True,0.0184,0.2978,0.6777,0.006
+qiyang/bad posture/slouching/qiyang-slouching (21).jpg,qiyang,slouching,slouching,True,0.029,0.3813,0.5539,0.0357
+qiyang/bad posture/slouching/qiyang-slouching (3).jpg,qiyang,slouching,slouching,True,0.1245,0.4098,0.4388,0.0269
+qiyang/bad posture/slouching/qiyang-slouching (4).jpg,qiyang,slouching,slouching,True,0.0,0.0004,0.9996,0.0
+qiyang/bad posture/slouching/qiyang-slouching (5).jpg,qiyang,slouching,good,False,0.6108,0.254,0.1016,0.0336
+qiyang/bad posture/slouching/qiyang-slouching (6).jpg,qiyang,slouching,slouching,True,0.043,0.0633,0.8821,0.0116
+qiyang/bad posture/slouching/qiyang-slouching (7).jpg,qiyang,slouching,good,False,0.4022,0.3935,0.1914,0.0129
+qiyang/bad posture/slouching/qiyang-slouching (8).jpg,qiyang,slouching,side_lean,False,0.0666,0.6318,0.2949,0.0066
+qiyang/bad posture/slouching/qiyang-slouching (9).jpg,qiyang,slouching,slouching,True,0.0438,0.0967,0.8426,0.017
+qiyang/bad posture/slouching/qiyang-slouching(22).jpg,qiyang,slouching,slouching,True,0.1386,0.3165,0.5309,0.0139
+qiyang/bad posture/slouching/qiyang-slouching(23).jpg,qiyang,slouching,slouching,True,0.1021,0.0886,0.7793,0.03
+qiyang/bad posture/slumping/qiyang-slumping (10).jpg,qiyang,slumping,good,False,0.6738,0.2364,0.0066,0.0832
+qiyang/bad posture/slumping/qiyang-slumping (11).jpg,qiyang,slumping,slumping,True,0.1202,0.2951,0.0302,0.5545
+qiyang/bad posture/slumping/qiyang-slumping (12).jpg,qiyang,slumping,side_lean,False,0.4198,0.4502,0.0462,0.0837
+qiyang/bad posture/slumping/qiyang-slumping (13).jpg,qiyang,slumping,good,False,0.5205,0.2039,0.0632,0.2124
+qiyang/bad posture/slumping/qiyang-slumping (14).jpg,qiyang,slumping,slouching,False,0.1379,0.0317,0.4159,0.4145
+qiyang/bad posture/slumping/qiyang-slumping (16).jpg,qiyang,slumping,good,False,0.5259,0.3495,0.0517,0.0728
+qiyang/bad posture/slumping/qiyang-slumping (19).jpg,qiyang,slumping,side_lean,False,0.3378,0.5521,0.0518,0.0583
+qiyang/bad posture/slumping/qiyang-slumping (20).jpg,qiyang,slumping,good,False,0.7539,0.0833,0.1071,0.0557
+qiyang/bad posture/slumping/qiyang-slumping (3).jpg,qiyang,slumping,good,False,0.7153,0.1962,0.0016,0.0869
+qiyang/bad posture/slumping/qiyang-slumping (4).jpg,qiyang,slumping,good,False,0.7971,0.1053,0.0112,0.0864
+qiyang/bad posture/slumping/qiyang-slumping (5).jpg,qiyang,slumping,side_lean,False,0.3103,0.391,0.0445,0.2542
+qiyang/bad posture/slumping/qiyang-slumping (6).jpg,qiyang,slumping,good,False,0.715,0.127,0.0974,0.0607
+qiyang/bad posture/slumping/qiyang-slumping (8).jpg,qiyang,slumping,good,False,0.9721,0.0087,0.0039,0.0153
+qiyang/bad posture/slumping/qiyang-slumping (9).jpg,qiyang,slumping,good,False,0.619,0.2509,0.0135,0.1166
+qiyang/bad posture/slumping/qiyang-slumping(21).jpg,qiyang,slumping,slouching,False,0.3267,0.1686,0.3403,0.1644
+qiyang/good posture/qiyang-001-good.jpg,qiyang,good,good,True,0.4976,0.1926,0.292,0.0178
+qiyang/good posture/qiyang-002-good.jpg,qiyang,good,good,True,0.6952,0.1598,0.1189,0.0261
+qiyang/good posture/qiyang-003-good.jpg,qiyang,good,good,True,0.8752,0.0811,0.0195,0.0242
+qiyang/good posture/qiyang-004-good.jpg,qiyang,good,good,True,0.911,0.0444,0.0179,0.0267
+qiyang/good posture/qiyang-005-good.jpg,qiyang,good,good,True,0.9042,0.0316,0.031,0.0332
+qiyang/good posture/qiyang-006-good.jpg,qiyang,good,side_lean,False,0.0912,0.5728,0.2426,0.0934
+qiyang/good posture/qiyang-007-good.jpg,qiyang,good,good,True,0.5636,0.3295,0.0657,0.0412
+qiyang/good posture/qiyang-008-good.jpg,qiyang,good,side_lean,False,0.3209,0.5885,0.053,0.0376
+qiyang/good posture/qiyang-009-good.jpg,qiyang,good,side_lean,False,0.1803,0.6585,0.1426,0.0186
+qiyang/good posture/qiyang-010-good.jpg,qiyang,good,side_lean,False,0.0308,0.8688,0.09,0.0105
+qiyang/good posture/qiyang-011-good.jpg,qiyang,good,slouching,False,0.2791,0.1218,0.57,0.029
+qiyang/good posture/qiyang-012-good.jpg,qiyang,good,side_lean,False,0.172,0.6074,0.1994,0.0212
+qiyang/good posture/qiyang-013-good.jpg,qiyang,good,side_lean,False,0.0506,0.8166,0.1034,0.0294
+qiyang/good posture/qiyang-014-good.jpg,qiyang,good,good,True,0.6586,0.2468,0.0696,0.025
+qiyang/good posture/qiyang-016-good.jpg,qiyang,good,good,True,0.6902,0.0925,0.2016,0.0156
+qiyang/good posture/qiyang-017-good.jpg,qiyang,good,good,True,0.4376,0.2634,0.2821,0.0169
+qiyang/good posture/qiyang-018-good.jpg,qiyang,good,slouching,False,0.0715,0.0577,0.8316,0.0392
+qiyang/good posture/qiyang-019-good.jpg,qiyang,good,side_lean,False,0.1011,0.5405,0.2003,0.1582
+qiyang/good posture/qiyang-020-good.jpg,qiyang,good,slouching,False,0.1868,0.2887,0.4682,0.0563
+qiyang/good posture/qiyang-022-good.jpg,qiyang,good,good,True,0.6654,0.1603,0.1067,0.0676
+qiyang/good posture/qiyang-023-good.jpg,qiyang,good,good,True,0.5938,0.3156,0.0755,0.0151
+qiyang/good posture/qiyang-024-good.jpg,qiyang,good,good,True,0.7646,0.0948,0.0814,0.0591
+qiyang/good posture/qiyang-025-good.jpg,qiyang,good,good,True,0.7343,0.0844,0.1288,0.0525
+qiyang/good posture/qiyang-026-good.jpg,qiyang,good,good,True,0.68,0.0866,0.2022,0.0311
+qiyang/good posture/qiyang-027-good.jpg,qiyang,good,side_lean,False,0.3263,0.4636,0.1408,0.0694
+qiyang/good posture/qiyang-028-good.jpg,qiyang,good,good,True,0.8249,0.0675,0.0303,0.0773
+qiyang/good posture/qiyang-029-good.jpg,qiyang,good,good,True,0.5194,0.3093,0.0278,0.1435
+qiyang/good posture/qiyang-030-good.jpg,qiyang,good,good,True,0.511,0.088,0.3433,0.0578
+qiyang/good posture/qiyang-031-good.jpg,qiyang,good,good,True,0.8211,0.0345,0.1191,0.0254
+qiyang/good posture/qiyang-032-good.jpg,qiyang,good,good,True,0.9237,0.0249,0.0328,0.0186
+qiyang/good posture/qiyang-033-good.jpg,qiyang,good,good,True,0.8837,0.0892,0.0167,0.0103
+qiyang/good posture/qiyang-034-good.jpg,qiyang,good,good,True,0.7777,0.1731,0.0377,0.0115
+qiyang/good posture/qiyang-035-good.jpg,qiyang,good,good,True,0.8489,0.1191,0.0294,0.0025
+qiyang/good posture/qiyang-036-good.jpg,qiyang,good,side_lean,False,0.1994,0.647,0.0973,0.0563
+qiyang/good posture/qiyang-037-good.jpg,qiyang,good,good,True,0.7343,0.1364,0.1037,0.0256
+qiyang/good posture/qiyang-038-good.jpg,qiyang,good,slouching,False,0.3467,0.1947,0.3771,0.0815
+qiyang/good posture/qiyang-039-good.jpg,qiyang,good,good,True,0.387,0.3607,0.1862,0.0662
+qiyang/good posture/qiyang-040-good.jpg,qiyang,good,good,True,0.3497,0.285,0.3283,0.037
+qiyang/good posture/qiyang-041-good.jpg,qiyang,good,good,True,0.8052,0.0849,0.0948,0.0151
+qiyang/good posture/qiyang-042-good.jpg,qiyang,good,good,True,0.9287,0.0221,0.0293,0.0198
+qiyang/good posture/qiyang-043-good.jpg,qiyang,good,side_lean,False,0.161,0.5863,0.1638,0.0889
+qiyang/good posture/qiyang-044-good.jpg,qiyang,good,side_lean,False,0.2402,0.4894,0.1887,0.0817
+qiyang/good posture/qiyang-045-good.jpg,qiyang,good,slouching,False,0.1967,0.3581,0.3952,0.05
+qiyang/good posture/qiyang-046-good.jpg,qiyang,good,side_lean,False,0.1737,0.4095,0.3582,0.0586
+qiyang/good posture/qiyang-047-good.jpg,qiyang,good,good,True,0.6023,0.1484,0.1429,0.1065
+qiyang/good posture/qiyang-048-good.jpg,qiyang,good,good,True,0.925,0.0512,0.0131,0.0106
+qiyang/good posture/qiyang-049-good.jpg,qiyang,good,good,True,0.7351,0.1189,0.0485,0.0975
+qiyang/good posture/qiyang-050-good.jpg,qiyang,good,good,True,0.9279,0.0192,0.032,0.021
+qiyang/good posture/qiyang-051-good.jpg,qiyang,good,good,True,0.5438,0.2115,0.1645,0.0802
+qiyang/good posture/qiyang-052-good.jpg,qiyang,good,good,True,0.5707,0.2154,0.136,0.0778
+xinning/bad/side leaning/xinning001-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0278,0.3688,0.5806,0.0228
+xinning/bad/side leaning/xinning002-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0051,0.298,0.6925,0.0044
+xinning/bad/side leaning/xinning003-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0208,0.4835,0.4834,0.0123
+xinning/bad/side leaning/xinning004-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.1263,0.4933,0.3757,0.0048
+xinning/bad/side leaning/xinning005-sideLeaning.jpg,xinning,side_lean,good,False,0.5134,0.2261,0.2118,0.0486
+xinning/bad/side leaning/xinning006-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0026,0.2666,0.7278,0.003
+xinning/bad/side leaning/xinning007-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0169,0.9072,0.0563,0.0196
+xinning/bad/side leaning/xinning008-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.4228,0.5585,0.0078,0.0109
+xinning/bad/side leaning/xinning009-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0696,0.8215,0.0295,0.0795
+xinning/bad/side leaning/xinning010-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0013,0.6914,0.2694,0.0379
+xinning/bad/side leaning/xinning011-sideLeaning.jpg,xinning,side_lean,good,False,0.435,0.0651,0.0953,0.4046
+xinning/bad/side leaning/xinning012-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0478,0.7605,0.1325,0.0593
+xinning/bad/side leaning/xinning013-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0196,0.8788,0.0513,0.0502
+xinning/bad/side leaning/xinning014-sideLeaning.jpg,xinning,side_lean,slouching,False,0.1536,0.1121,0.702,0.0323
+xinning/bad/side leaning/xinning015-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0024,0.0466,0.9021,0.0489
+xinning/bad/side leaning/xinning016-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0024,0.6972,0.2887,0.0116
+xinning/bad/side leaning/xinning017-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0327,0.2129,0.7378,0.0167
+xinning/bad/side leaning/xinning018-sideLeaning.jpg,xinning,side_lean,good,False,0.3506,0.2753,0.0714,0.3026
+xinning/bad/side leaning/xinning019-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0897,0.0383,0.8607,0.0113
+xinning/bad/side leaning/xinning020-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.2909,0.3257,0.1506,0.2328
+xinning/bad/side leaning/xinning021-sideLeaning.jpg,xinning,side_lean,slouching,False,0.0,0.2607,0.717,0.0223
+xinning/bad/side leaning/xinning022-sideLeaning.jpg,xinning,side_lean,side_lean,True,0.0038,0.5766,0.3925,0.0271
+xinning/bad/side leaning/xinning023-sideLeaning.jpg,xinning,side_lean,slumping,False,0.0248,0.3775,0.085,0.5126
+xinning/bad/slouching/xinning001-slouching.jpg,xinning,slouching,slouching,True,0.0009,0.0723,0.9257,0.0011
+xinning/bad/slouching/xinning002-slouching.jpg,xinning,slouching,side_lean,False,0.0186,0.7858,0.0542,0.1414
+xinning/bad/slouching/xinning003-slouching.jpg,xinning,slouching,slouching,True,1e-04,0.0173,0.9822,0.0004
+xinning/bad/slouching/xinning004-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0003,0.9997,0.0
+xinning/bad/slouching/xinning005-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0266,0.9733,1e-04
+xinning/bad/slouching/xinning006-slouching.jpg,xinning,slouching,slouching,True,0.0117,0.0594,0.9276,0.0013
+xinning/bad/slouching/xinning008-slouching.jpg,xinning,slouching,slouching,True,0.002,0.0053,0.9924,0.0003
+xinning/bad/slouching/xinning009-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0008,0.9992,0.0
+xinning/bad/slouching/xinning010-slouching.jpg,xinning,slouching,slouching,True,0.009,0.0698,0.9205,0.0008
+xinning/bad/slouching/xinning011-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0013,0.9986,0.0
+xinning/bad/slouching/xinning012-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0003,0.9997,0.0
+xinning/bad/slouching/xinning013-slouching.jpg,xinning,slouching,slouching,True,0.0003,0.0023,0.9973,0.0
+xinning/bad/slouching/xinning014-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0014,0.9983,0.0003
+xinning/bad/slouching/xinning015-slouching.jpg,xinning,slouching,slouching,True,0.0,0.0072,0.9928,1e-04
+xinning/bad/slouching/xinning016-slouching.jpg,xinning,slouching,slouching,True,0.0003,0.0747,0.8147,0.1103
+xinning/bad/slouching/xinning017-slouching.jpg,xinning,slouching,slouching,True,1e-04,0.0736,0.9248,0.0015
+xinning/bad/slumping/xinning001-slumping.jpg,xinning,slumping,slouching,False,0.2522,0.1891,0.4594,0.0993
+xinning/bad/slumping/xinning002-slumping.jpg,xinning,slumping,side_lean,False,0.0126,0.6161,0.0558,0.3155
+xinning/bad/slumping/xinning003-slumping.jpg,xinning,slumping,slumping,True,0.2525,0.24,0.0327,0.4748
+xinning/bad/slumping/xinning004-slumping.jpg,xinning,slumping,slumping,True,0.1649,0.081,0.0027,0.7515
+xinning/bad/slumping/xinning005-slumping.jpg,xinning,slumping,side_lean,False,0.0045,0.7845,0.0063,0.2048
+xinning/bad/slumping/xinning006-slumping.jpg,xinning,slumping,side_lean,False,0.0135,0.9191,0.0049,0.0626
+xinning/bad/slumping/xinning007-slumping.jpg,xinning,slumping,slouching,False,0.1985,0.236,0.3966,0.1689
+xinning/bad/slumping/xinning008-slumping.jpg,xinning,slumping,slouching,False,0.0123,0.039,0.8918,0.0569
+xinning/bad/slumping/xinning009-slumping.jpg,xinning,slumping,slouching,False,0.0048,0.0037,0.7101,0.2813
+xinning/bad/slumping/xinning010-slumping.jpg,xinning,slumping,slouching,False,0.216,0.0236,0.7138,0.0466
+xinning/bad/slumping/xinning011-slumping.jpg,xinning,slumping,side_lean,False,0.0465,0.394,0.2636,0.296
+xinning/bad/slumping/xinning012-slumping.jpg,xinning,slumping,slouching,False,0.0159,0.0128,0.8414,0.13
+xinning/bad/slumping/xinning014-slumping.jpg,xinning,slumping,side_lean,False,0.0178,0.6459,0.2361,0.1001
+xinning/bad/slumping/xinning015-slumping.jpg,xinning,slumping,good,False,0.6682,0.0096,0.0045,0.3177
+xinning/bad/slumping/xinning016-slumping.jpg,xinning,slumping,slouching,False,0.2602,0.1285,0.4392,0.1721
+xinning/bad/slumping/xinning017-slumping.jpg,xinning,slumping,side_lean,False,0.0206,0.7281,0.221,0.0303
+xinning/bad/slumping/xinning018-slumping.jpg,xinning,slumping,good,False,0.3955,0.2902,0.1861,0.1281
+xinning/bad/slumping/xinning019-slumping.jpg,xinning,slumping,good,False,0.6452,0.0997,0.0178,0.2373
+xinning/bad/slumping/xinning020-slumping.jpg,xinning,slumping,slouching,False,0.0002,0.0004,0.8055,0.194
+xinning/bad/slumping/xinning021-slumping.jpg,xinning,slumping,slumping,True,0.0011,0.0061,0.3281,0.6647
+xinning/bad/slumping/xinning022-slumping.jpg,xinning,slumping,slumping,True,0.0131,0.1088,0.4087,0.4695
+xinning/bad/slumping/xinning023-slumping.jpg,xinning,slumping,slumping,True,0.0078,0.0102,0.0062,0.9757
+xinning/bad/slumping/xinning024-slumping.jpg,xinning,slumping,side_lean,False,0.0,0.8309,0.0369,0.1322
+xinning/bad/slumping/xinning025-slumping.jpg,xinning,slumping,side_lean,False,0.1181,0.5155,0.2171,0.1493
+xinning/good/xinning001-healthy.jpg,xinning,good,slouching,False,0.0652,0.1316,0.7476,0.0556
+xinning/good/xinning002-healthy.png,xinning,good,slouching,False,0.0281,0.4229,0.5021,0.0469
+xinning/good/xinning003-healthy.png,xinning,good,side_lean,False,0.1069,0.3502,0.3137,0.2292
+xinning/good/xinning004-healthy.png,xinning,good,side_lean,False,0.0002,0.7639,0.2198,0.0161
+xinning/good/xinning005-healthy.png,xinning,good,slouching,False,0.1085,0.4011,0.4192,0.0711
+xinning/good/xinning006-healthy.png,xinning,good,side_lean,False,0.0943,0.8353,0.035,0.0354
+xinning/good/xinning007-healthy.png,xinning,good,side_lean,False,0.1019,0.4264,0.422,0.0497
+xinning/good/xinning008-healthy.png,xinning,good,side_lean,False,0.0565,0.8973,0.0217,0.0245
+xinning/good/xinning009-healthy.png,xinning,good,side_lean,False,0.126,0.412,0.3923,0.0696
+xinning/good/xinning010-healthy.png,xinning,good,slouching,False,0.0134,0.1052,0.8792,0.0022
+xinning/good/xinning011-healthy.png,xinning,good,side_lean,False,0.0576,0.4867,0.2284,0.2273
+xinning/good/xinning013-healthy.png,xinning,good,slouching,False,0.0118,0.3148,0.5399,0.1334
+xinning/good/xinning014-healthy.png,xinning,good,side_lean,False,0.0018,0.6434,0.1691,0.1858
+xinning/good/xinning015-healthy.png,xinning,good,side_lean,False,0.0178,0.5847,0.3464,0.051
+xinning/good/xinning016-healthy.png,xinning,good,good,True,0.3886,0.3445,0.2316,0.0353
+xinning/good/xinning017-healthy.png,xinning,good,side_lean,False,0.0412,0.6437,0.2211,0.0939
+xinning/good/xinning018-healthy.jpg,xinning,good,side_lean,False,0.1272,0.6717,0.0645,0.1366
+xinning/good/xinning019-healthy.jpg,xinning,good,good,True,0.571,0.2339,0.1316,0.0635
+xinning/good/xinning020-healthy.jpg,xinning,good,slouching,False,0.1178,0.1283,0.7428,0.011
+xinning/good/xinning021-healthy.jpg,xinning,good,slouching,False,0.1224,0.3911,0.4455,0.0409
+xinning/good/xinning022-healthy.jpg,xinning,good,side_lean,False,0.1242,0.7007,0.0466,0.1285
+xinning/good/xinning023-healthy.jpg,xinning,good,good,True,0.8983,0.0488,0.015,0.0379
+xinning/good/xinning024-healthy.jpg,xinning,good,good,True,0.478,0.2157,0.2751,0.0312
+xinning/good/xinning025-healthy.jpg,xinning,good,good,True,0.8362,0.0467,0.1111,0.006
+xinning/good/xinning026-healthy.jpg,xinning,good,good,True,0.5453,0.1698,0.2797,0.0052
+xinning/good/xinning027-healthy.jpg,xinning,good,slouching,False,0.0518,0.126,0.8123,0.0099
+xinning/good/xinning028-healthy.jpg,xinning,good,good,True,0.7905,0.0778,0.0056,0.126
+xinning/good/xinning029-healthy.jpg,xinning,good,good,True,0.6338,0.1549,0.0288,0.1825
+xinning/good/xinning030-healthy.jpg,xinning,good,good,True,0.7157,0.217,0.0358,0.0315
+xinning/good/xinning031-healthy.jpg,xinning,good,good,True,0.6857,0.0614,0.0036,0.2493
+xinning/good/xinning032-healthy.jpg,xinning,good,good,True,0.8814,0.0386,0.0604,0.0196
+xinning/good/xinning033-healthy.jpg,xinning,good,good,True,0.9356,0.021,0.0081,0.0352
+xinning/good/xinning034-healthy.jpg,xinning,good,good,True,0.6767,0.2029,0.0181,0.1022
+xinning/good/xinning035-healthy.jpg,xinning,good,good,True,0.9385,0.0512,0.0045,0.0058
+xinning/good/xinning036-healthy.jpg,xinning,good,good,True,0.9666,0.0239,0.007,0.0024
+xinning/good/xinning037-healthy.jpg,xinning,good,good,True,0.481,0.0634,0.4162,0.0394
+xinning/good/xinning038-healthy.jpg,xinning,good,good,True,0.9169,0.0499,0.0173,0.0159
+xinning/good/xinning039-healthy.jpg,xinning,good,good,True,0.8517,0.0338,0.111,0.0035
+xinning/good/xinning040-healthy.jpg,xinning,good,slumping,False,0.0233,0.2527,0.0357,0.6884
+xinning/good/xinning041-healthy.jpg,xinning,good,good,True,0.2998,0.2931,0.175,0.2321
+xinning/good/xinning042-healthy.jpg,xinning,good,slumping,False,0.0561,0.3884,0.0353,0.5202
+xinning/good/xinning043-healthy.jpg,xinning,good,slumping,False,0.269,0.3211,0.017,0.3929

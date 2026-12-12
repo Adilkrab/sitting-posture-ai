@@ -1,0 +1,166 @@
+"""
+Test videos for video-based evaluation.
+
+1. `build` (default): turns a folder of labelled photos of ONE person into webcam-like clips.
+   Every photo is held for `--hold` seconds while the frame drifts/zooms slightly, brightness flickers
+   and sensor noise is added, so consecutive frames differ like a real webcam stream.
+   Two lighting conditions: `normal` and `lowlight` (darker, blurrier, noisier) for robustness.
+   Clips: one per posture (single label) + one `mixed` clip that switches posture every few seconds
+   (per-frame labels saved next to it as <clip>.labels.csv, used to measure how fast smoothing reacts).
+
+   Use photos of someone the model was NOT trained on (val/test participants or new people).
+
+2. `record`: record a real webcam clip while holding one posture.
+
+    python model_B/make_test_videos.py build --photos ~/Documents/PAI_photos
+    python model_B/make_test_videos.py record --label slouching --seconds 20
+    python model_B/predict_b.py videos data/interim/videos/manifest.csv
+"""
+import argparse
+import os
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pandas as pd
+
+LAB = Path(__file__).resolve().parent.parent
+VIDEO_DIR = LAB / "data" / "interim" / "videos"
+CLASSES = ["good", "side_lean", "slouching", "slumping"]
+W, H, FPS = 720, 480, 15   # 3:2 like the phone photos (no letterbox bars)
+
+# folder-name keywords -> class (same mapping as the preprocessing team's labels)
+KEYWORDS = [("side", "side_lean"), ("slouch", "slouching"), ("slump", "slumping"), ("good", "good")]
+CONDITIONS = {
+    "normal": {"brightness": 1.0, "noise": 4.0, "blur": 0},
+    "lowlight": {"brightness": 0.55, "noise": 10.0, "blur": 5},
+}
+
+
+def label_from_path(path):
+    low = str(path).lower()
+    for key, label in KEYWORDS:
+        if key in low:
+            return label
+    return None
+
+
+def collect_photos(folder):
+    rows = []
+    for p in sorted(Path(folder).expanduser().rglob("*")):
+        if p.suffix.lower() in (".jpg", ".jpeg", ".png") and label_from_path(p.relative_to(folder)):
+            rows.append({"path": p, "label": label_from_path(p.relative_to(folder))})
+    return pd.DataFrame(rows)
+
+
+def fit_frame(img):
+    """Fit a photo into the W x H frame (letterbox only if the aspect ratio differs)."""
+    h, w = img.shape[:2]
+    s = min(W / w, H / h)
+    img = cv2.resize(img, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+    canvas = np.zeros((H, W, 3), np.uint8)
+    y, x = (H - img.shape[0]) // 2, (W - img.shape[1]) // 2
+    canvas[y:y + img.shape[0], x:x + img.shape[1]] = img
+    return canvas
+
+
+class Jitter:
+    """Smooth random camera drift + lighting flicker + sensor noise (a random walk, not i.i.d.)."""
+
+    def __init__(self, cond, seed=0):
+        self.c, self.rng = cond, np.random.default_rng(seed)
+        self.dx = self.dy = self.dz = self.db = 0.0
+
+    def __call__(self, frame):
+        r = self.rng
+        self.dx = 0.9 * self.dx + r.normal(0, 1.5)        # pixels
+        self.dy = 0.9 * self.dy + r.normal(0, 1.5)
+        self.dz = 0.9 * self.dz + r.normal(0, 0.004)      # zoom
+        self.db = 0.8 * self.db + r.normal(0, 0.02)       # brightness flicker
+        m = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + self.dz)
+        m[:, 2] += (self.dx, self.dy)
+        f = cv2.warpAffine(frame, m, (W, H), borderMode=cv2.BORDER_REFLECT)
+        if self.c["blur"]:
+            f = cv2.GaussianBlur(f, (self.c["blur"], self.c["blur"]), 0)
+        f = f.astype(np.float32) * (self.c["brightness"] + self.db)
+        f += r.normal(0, self.c["noise"], f.shape)
+        return np.clip(f, 0, 255).astype(np.uint8)
+
+
+def write_clip(path, photos, labels, hold, cond, seed):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), FPS, (W, H))
+    jitter, frame_labels = Jitter(CONDITIONS[cond], seed), []
+    for p, lab in zip(photos, labels):
+        base = fit_frame(cv2.imread(str(p)))
+        for _ in range(int(hold * FPS)):
+            out.write(jitter(base))
+            frame_labels.append(lab)
+    out.release()
+    return frame_labels
+
+
+def build(photo_dir, hold=1.0, mixed_segment=4, seed=42):
+    photos = collect_photos(photo_dir)
+    print(photos["label"].value_counts().to_dict())
+    rows = []
+    for cond in CONDITIONS:
+        for label in CLASSES:
+            sub = photos[photos["label"] == label]
+            if sub.empty:
+                continue
+            path = VIDEO_DIR / f"{cond}_{label}.mp4"
+            write_clip(path, sub["path"], sub["label"], hold, cond, seed)
+            rows.append({"video_path": str(path), "label": label, "condition": cond})
+        # mixed clip: 3 photos per class, posture changes every `mixed_segment` seconds
+        picks = pd.concat([photos[photos["label"] == c].sample(min(3, (photos["label"] == c).sum()),
+                                                               random_state=seed) for c in CLASSES])
+        picks = picks.sample(frac=1, random_state=seed).reset_index(drop=True)
+        path = VIDEO_DIR / f"{cond}_mixed.mp4"
+        frame_labels = write_clip(path, picks["path"], picks["label"], mixed_segment, cond, seed + 1)
+        pd.DataFrame({"frame": range(len(frame_labels)), "label": frame_labels}).to_csv(
+            path.with_suffix(".labels.csv"), index=False)
+        rows.append({"video_path": str(path), "label": "", "condition": cond})
+    manifest = pd.DataFrame(rows)
+    manifest.to_csv(VIDEO_DIR / "manifest.csv", index=False)
+    print(f"{len(manifest)} clips -> {VIDEO_DIR / 'manifest.csv'}")
+    return manifest
+
+
+def record(label, seconds=20, camera=0):
+    """Record a real webcam clip (hold the posture; press q to stop early) and add it to the manifest."""
+    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+    n = len(list(VIDEO_DIR.glob(f"webcam_{label}_*.mp4")))
+    path = VIDEO_DIR / f"webcam_{label}_{n + 1}.mp4"
+    cap = cv2.VideoCapture(camera)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    ok, frame = cap.read()
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, frame.shape[1::-1])
+    for _ in range(int(seconds * fps)):
+        ok, frame = cap.read()
+        if not ok:
+            break
+        out.write(frame)
+        cv2.imshow(f"recording {label} (q = stop)", frame)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+    cap.release()
+    out.release()
+    cv2.destroyAllWindows()
+    man = VIDEO_DIR / "manifest.csv"
+    row = pd.DataFrame([{"video_path": str(path), "label": label, "condition": "webcam"}])
+    (pd.concat([pd.read_csv(man), row]) if man.exists() else row).to_csv(man, index=False)
+    print("saved", path)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--photos", default=os.path.expanduser("~/Documents/PAI_photos"))
+    b.add_argument("--hold", type=float, default=1.0, help="seconds per photo")
+    r = sub.add_parser("record")
+    r.add_argument("--label", choices=CLASSES, required=True)
+    r.add_argument("--seconds", type=float, default=20)
+    a = ap.parse_args()
+    build(a.photos, a.hold) if a.cmd == "build" else record(a.label, a.seconds)
