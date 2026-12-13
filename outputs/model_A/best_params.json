@@ -1,0 +1,11 @@
+{
+  "hidden_units": [
+    64
+  ],
+  "dropout": 0.3,
+  "l2": 0.003,
+  "lr": 0.001,
+  "input_noise": 0.1,
+  "batch_norm": false,
+  "batch_size": 32
+}

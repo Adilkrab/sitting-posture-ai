@@ -1,0 +1,36 @@
+{
+  "model": "Model A: MediaPipe + MLP",
+  "feature_set": "A",
+  "input_dim": 66,
+  "classes": [
+    "good",
+    "side_lean",
+    "slouching",
+    "slumping"
+  ],
+  "transformer": "models/feature_engineering/set_A_transformer.joblib",
+  "params": {
+    "hidden_units": [
+      64
+    ],
+    "dropout": 0.3,
+    "l2": 0.003,
+    "lr": 0.001,
+    "input_noise": 0.1,
+    "batch_norm": false,
+    "batch_size": 32
+  },
+  "epochs_trained": 54,
+  "best_epoch": 29,
+  "val_accuracy": 0.6591,
+  "val_macro_f1": 0.6372,
+  "val_macro_f1_over_seeds": [
+    0.6372,
+    0.5939,
+    0.6328,
+    0.6299,
+    0.6366
+  ],
+  "n_params": 4548,
+  "tensorflow_version": "2.22.0"
+}
