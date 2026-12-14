@@ -1,7 +1,7 @@
 """
 Test videos for video-based evaluation.
 
-1. `build` (default): turns a folder of labelled photos of ONE person into webcam-like clips.
+1. `build`: turns a folder of labelled photos of ONE person into webcam-like clips.
    Every photo is held for `--hold` seconds while the frame drifts/zooms slightly, brightness flickers
    and sensor noise is added, so consecutive frames differ like a real webcam stream.
    Two lighting conditions: `normal` and `lowlight` (darker, blurrier, noisier) for robustness.
@@ -12,12 +12,11 @@ Test videos for video-based evaluation.
 
 2. `record`: record a real webcam clip while holding one posture.
 
-    python model_B/make_test_videos.py build --photos ~/Documents/PAI_photos
+    python model_B/make_test_videos.py build --photos data/raw
     python model_B/make_test_videos.py record --label slouching --seconds 20
     python model_B/predict_b.py videos data/interim/videos/manifest.csv
 """
 import argparse
-import os
 from pathlib import Path
 
 import cv2
@@ -122,20 +121,27 @@ def build(photo_dir, hold=1.0, mixed_segment=4, seed=42):
             path.with_suffix(".labels.csv"), index=False)
         rows.append({"video_path": str(path), "label": "", "condition": cond})
     manifest = pd.DataFrame(rows)
-    manifest.to_csv(VIDEO_DIR / "manifest.csv", index=False)
-    print(f"{len(manifest)} clips -> {VIDEO_DIR / 'manifest.csv'}")
+    manifest.to_csv(VIDEO_DIR / "synthetic_manifest.csv", index=False)
+    print(f"{len(manifest)} clips -> {VIDEO_DIR / 'synthetic_manifest.csv'}")
     return manifest
 
 
 def record(label, seconds=20, camera=0):
     """Record a real webcam clip (hold the posture; press q to stop early) and add it to the manifest."""
     VIDEO_DIR.mkdir(parents=True, exist_ok=True)
-    n = len(list(VIDEO_DIR.glob(f"webcam_{label}_*.mp4")))
+    n = max((int(p.stem.split("_")[-1]) for p in VIDEO_DIR.glob(f"webcam_{label}_*.mp4")
+             if p.stem.split("_")[-1].isdigit()), default=0)
     path = VIDEO_DIR / f"webcam_{label}_{n + 1}.mp4"
     cap = cv2.VideoCapture(camera)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
     ok, frame = cap.read()
+    if not ok:
+        cap.release()
+        raise RuntimeError("Unable to read camera")
     out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, frame.shape[1::-1])
+    if not out.isOpened():
+        cap.release()
+        raise RuntimeError("Unable to create video")
     for _ in range(int(seconds * fps)):
         ok, frame = cap.read()
         if not ok:
@@ -148,7 +154,7 @@ def record(label, seconds=20, camera=0):
     out.release()
     cv2.destroyAllWindows()
     man = VIDEO_DIR / "manifest.csv"
-    row = pd.DataFrame([{"video_path": str(path), "label": label, "condition": "webcam"}])
+    row = pd.DataFrame([{"video_path": path.name, "label": label, "condition": "webcam"}])
     (pd.concat([pd.read_csv(man), row]) if man.exists() else row).to_csv(man, index=False)
     print("saved", path)
 
@@ -157,7 +163,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
-    b.add_argument("--photos", default=os.path.expanduser("~/Documents/PAI_photos"))
+    b.add_argument("--photos", default=str(LAB / "data/raw"))
     b.add_argument("--hold", type=float, default=1.0, help="seconds per photo")
     r = sub.add_parser("record")
     r.add_argument("--label", choices=CLASSES, required=True)

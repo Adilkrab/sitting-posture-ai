@@ -20,7 +20,6 @@ import argparse
 import csv
 import json
 import math
-import os
 from pathlib import Path
 from typing import Any
 
@@ -425,9 +424,12 @@ def run_pipeline(
         "extracted_rows": len(features_df),
         "dropped_rows": len(dropped_df),
         "drop_reasons": dropped_df["reason"].value_counts().to_dict() if not dropped_df.empty else {},
-        "extracted_by_label_binary": features_df["label_binary"].value_counts().to_dict() if not features_df.empty else {},
-        "extracted_by_posture_type": features_df["posture_type"].value_counts().to_dict() if not features_df.empty else {},
-        "extracted_by_participant": features_df["participant_id"].value_counts().to_dict() if not features_df.empty else {},
+        "extracted_by_label_binary": (features_df["label_binary"].value_counts().to_dict()
+                                  if not features_df.empty else {}),
+        "extracted_by_posture_type": (features_df["posture_type"].value_counts().to_dict()
+                                  if not features_df.empty else {}),
+        "extracted_by_participant": (features_df["participant_id"].value_counts().to_dict()
+                                  if not features_df.empty else {}),
         "arms_visible_count": int(features_df["arms_visible"].sum()) if not features_df.empty else 0,
         "saved_visuals": saved_visuals,
     }
@@ -439,16 +441,14 @@ def run_pipeline(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="SOF106 MediaPipe Pose Upper-Body Feature Extractor")
-    base_dir = Path(__file__).resolve().parent
+    base_dir = Path(__file__).resolve().parent.parent
     parser.add_argument(
         "--metadata",
         type=Path,
-        default=base_dir / "metadata_clean.csv",
+        default=base_dir / "data/processed/source/metadata_clean.csv",
         help="Path to unified metadata CSV.",
     )
-    default_images = base_dir / "PAI project-20261208T020525Z-1-001" / "PAI project"
-    if not default_images.exists():
-        default_images = base_dir / "photo" / "PAI project-20261208T020525Z-1-001" / "PAI project"
+    default_images = base_dir / "data" / "raw"
     parser.add_argument(
         "--images-root",
         type=Path,
@@ -458,7 +458,7 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=base_dir / "mediapipe_output",
+        default=base_dir / "data/processed/mediapipe",
         help="Directory where extracted CSVs, logs, and visuals are written.",
     )
     parser.add_argument(

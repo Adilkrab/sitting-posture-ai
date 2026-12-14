@@ -1,14 +1,14 @@
 {
-  "model": "Model A: MediaPipe + MLP",
-  "feature_set": "A",
-  "input_dim": 66,
+  "experiment": "E4",
+  "model": "A",
+  "mode": "geometric",
+  "input_dim": 21,
   "classes": [
     "good",
     "side_lean",
     "slouching",
     "slumping"
   ],
-  "transformer": "models/feature_engineering/set_A_transformer.joblib",
   "params": {
     "hidden_units": [
       64
@@ -20,17 +20,12 @@
     "batch_norm": false,
     "batch_size": 32
   },
-  "epochs_trained": 54,
-  "best_epoch": 29,
-  "val_accuracy": 0.6591,
-  "val_macro_f1": 0.6372,
-  "val_macro_f1_over_seeds": [
-    0.6372,
-    0.5939,
-    0.6328,
-    0.6299,
-    0.6366
-  ],
-  "n_params": 4548,
-  "tensorflow_version": "2.22.0"
+  "seed": 42,
+  "n_params": 1668,
+  "best_epoch": 3,
+  "pca_variance": null,
+  "hashes": {
+    "transformer.joblib": "a227fab3c8dfd4eb6479bf2431f46a61204eb766b9502589a7d48f6d88d67a3b",
+    "model_A_mlp.keras": "4d7b9cb89fb351a22f595f476e2552d445f37ccf77c60b50c783529b69968e0b"
+  }
 }

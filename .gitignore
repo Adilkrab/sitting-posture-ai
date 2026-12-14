@@ -1,4 +1,5 @@
-# Data & artefacts (share via team drive, never commit)
+# Private inputs and research outputs. Only release bundles and anonymous results belong in Git.
+outputs/experiments/
 data/raw/**
 data/interim/**
 data/processed/**
@@ -15,6 +16,7 @@ reports/results/**
 *.pth
 *.onnx
 *.joblib
+*.keras
 *.npz
 
 # Python
@@ -32,3 +34,40 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+/.research_archive/
+/sitting-posture-model-A/
+.venv*/
+desktop.ini
+*.mov
+*.mkv
+*.webp
+*.heic
+*.bmp
+*.env.*
+*.pem
+*.key
+/outputs/feature_engineering/
+/mediapipe_group/outputs/
+# Publish only the reviewed first-session tables. Keep later runs private.
+/outputs/model_*/video_eval/*/
+/outputs/model_*/video_eval/*_frames.csv
+!/outputs/model_*/video_eval/webcam_good_1_frames.csv
+!/outputs/model_*/video_eval/webcam_side_lean_1_frames.csv
+!/outputs/model_*/video_eval/webcam_slouching_1_frames.csv
+!/outputs/model_*/video_eval/webcam_slumping_1_frames.csv
+/models/retrained/
+!models/model_A/
+!models/model_B/
+!models/model_?/model_?_mlp.keras
+!models/model_?/model_?_config.json
+!models/model_?/transformer.joblib
+!outputs/model_?/training_curves.png
+!outputs/model_?/confusion_matrix_test.png
+
+*.m4v
+*.wmv
+*.zip
+*.tiff
+*.tif
+*.pkl

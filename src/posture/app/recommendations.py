@@ -10,6 +10,10 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 
 RECOMMENDATIONS = {
+    "good": "Good posture - keep it up!",
+    "slouching": "Sit back and relax your shoulders.",
+    "side_lean": "Centre your weight evenly on both hips.",
+    "slumping": "Sit back against the chair and straighten your torso.",
     "upright": "Good posture - keep it up!",
     "slouched": "You're slouching. Sit back in the chair, straighten your back and relax your shoulders.",
     "forward_head": "Your head is too far forward. Tuck your chin and bring your ears over your shoulders. "
@@ -48,14 +52,14 @@ class PostureMonitor:
                 self._history.popleft()
         stable = Counter(self._history).most_common(1)[0][0] if self._history else "upright"
 
-        if stable == "upright":
+        if stable in ("good", "upright"):
             self._bad_since = None
             duration = 0.0
         else:
             self._bad_since = self._bad_since or now
             duration = now - self._bad_since
 
-        alert = stable != "upright" and duration >= self.alert_after_s
+        alert = stable not in ("good", "upright") and duration >= self.alert_after_s
         tips = [RECOMMENDATIONS[stable]] if stable in RECOMMENDATIONS else []
         tips += feature_tips(features or {})
         if now - self._session_start >= BREAK_REMINDER_S:

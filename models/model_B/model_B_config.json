@@ -1,14 +1,14 @@
 {
-  "model": "Model B: MediaPipe + MobileNetV3 + MLP",
-  "feature_set": "B",
-  "input_dim": 161,
+  "experiment": "E4",
+  "model": "B",
+  "mode": "geometric",
+  "input_dim": 155,
   "classes": [
     "good",
     "side_lean",
     "slouching",
     "slumping"
   ],
-  "transformer": "models/feature_engineering/set_B_transformer.joblib",
   "params": {
     "hidden_units": [
       256
@@ -20,17 +20,12 @@
     "batch_norm": false,
     "batch_size": 32
   },
-  "epochs_trained": 28,
-  "best_epoch": 3,
-  "val_accuracy": 0.6288,
-  "val_macro_f1": 0.566,
-  "val_macro_f1_over_seeds": [
-    0.566,
-    0.5723,
-    0.6366,
-    0.5721,
-    0.5941
-  ],
-  "n_params": 42500,
-  "tensorflow_version": "2.21.0"
+  "seed": 42,
+  "n_params": 40964,
+  "best_epoch": 1,
+  "pca_variance": 0.9007544649962499,
+  "hashes": {
+    "transformer.joblib": "043bb52c8dd3df0543c05ea3193468ab81fdebf2fb7fb9c74237eb8bcfd88c4a",
+    "model_B_mlp.keras": "760c470973b6f851533eef5ab5860a5f9a0f72d6df7c45770d156f92d265bb87"
+  }
 }

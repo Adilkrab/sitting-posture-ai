@@ -1,31 +1,6 @@
-"""
-Model B prediction: reusable functions for the real-time app (Jesse), video-based testing
-and the final model comparison (Weiming).
-
-    import sys; sys.path.insert(0, "model_B")
-    import predict_b
-
-    predictor = predict_b.ModelBPredictor()          # loads MLP + scaler/PCA + MediaPipe + MobileNetV3
-    smoother = predict_b.TemporalSmoother(alpha=0.3)
-
-    result = predictor.predict_frame(frame_bgr)       # one OpenCV frame
-    if result["person_found"]:
-        label, probs = smoother.update(result["probs"])
-    else:
-        smoother.missed()
-
-    report = predict_b.evaluate_video("clip.mp4", true_label="slouching", predictor=predictor)
-
-Pipeline for one frame (identical to training):
-    frame -> MediaPipe features  -> fe.transform_live (train medians, scaler)            -> 66
-          -> MobileNetV3-Small 576-d (pretrained ImageNet) -> scaler -> PCA 90% variance -> 95
-          -> concatenate (161) -> MLP -> 4 class probabilities
-
-Needs: tensorflow, opencv, scikit-learn and mediapipe>=0.10.9,<0.10.15 (Python 3.10-3.12) for frames.
-predict_features() works without MediaPipe.
-"""
-
+"""Shared Model A and B image, video and webcam prediction. Model B is the default."""
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -34,6 +9,8 @@ from pathlib import Path
 # TensorFlow before scikit-learn (the other order deadlocks on macOS)
 import tensorflow as tf
 from tensorflow import keras
+
+# isort: split
 
 import cv2
 import joblib
@@ -51,20 +28,37 @@ CLASSES = fe.CLASSES
 class ModelBPredictor:
     """Frame / feature -> posture probabilities. Load once, call every frame."""
 
-    def __init__(self, set_name="B", model_path=None, extractor_path=None, use_mediapipe=True):
+    def __init__(self, set_name="B", use_mediapipe=True, *, bundle=None):
         self.set_name = set_name
-        mdir = LAB / "models" / f"model_{set_name}"
-        model_path = Path(model_path or mdir / f"model_{set_name}_mlp.keras")
-        self.config = json.load(open(model_path.with_name(f"model_{set_name}_config.json")))
-        self.model = keras.models.load_model(model_path)
+        folder = Path(bundle) if bundle else LAB / "models" / f"model_{set_name}"
+        self.config = json.loads((folder / f"model_{set_name}_config.json").read_text())
+        model_path = folder / f"model_{set_name}_mlp.keras"
+        transformer_path = folder / "transformer.joblib"
+        for path in (model_path, transformer_path):
+            if hashlib.sha256(path.read_bytes()).hexdigest() != self.config["hashes"][path.name]:
+                raise ValueError(f"Model bundle mismatch: {path.name}")
+        t = self.transformer = joblib.load(transformer_path)
+        if (self.config["experiment"] != "E4" or self.config["model"] != set_name or t["set"] != set_name or
+                t["classes"] != CLASSES or self.config["classes"] != CLASSES or
+                t["experiment"] != self.config["experiment"] or
+                tuple(t["mediapipe"]["columns"]) != fe.GEOMETRIC or
+                ("mobilenet" in t) != (set_name == "B")):
+            raise ValueError("Wrong model, class order or geometric transformer")
+        expected = list(fe.GEOMETRIC)
+        if set_name == "B":
+            if t["mobilenet_kind"] != "pretrained":
+                raise ValueError("Model B requires the pretrained extractor")
+            expected += fe.mobilenet_names(t["mobilenet"])
+        if t["features"] != expected or len(expected) != self.config["input_dim"]:
+            raise ValueError("Unexpected feature order or width")
+        self.model = keras.models.load_model(model_path, compile=False)
+        if self.model.input_shape[-1] != self.config["input_dim"]:
+            raise ValueError("Model input dimension mismatch")
         self._mlp = tf.function(lambda x: self.model(x, training=False), reduce_retracing=True)
-        if set_name not in fe._loaded:      # same saved scaler/PCA that fe.transform_live() uses
-            fe._loaded[set_name] = joblib.load(fe.MODEL_DIR / f"set_{set_name}_transformer.joblib")
-        self.transformer = fe._loaded[set_name]
 
         self.extractor = None
-        if set_name == "B":
-            self.extractor = self._load_extractor(extractor_path)
+        if set_name == "B" and use_mediapipe:
+            self.extractor = self._load_extractor()
 
         self.pose = None
         if use_mediapipe:
@@ -73,25 +67,17 @@ class ModelBPredictor:
             self.pose = mpp.create_pose_detector(static_image_mode=False)   # tracking mode for video
         self._mlp(np.zeros((1, self.config["input_dim"]), "float32"))     # warm-up
 
-    def _load_extractor(self, extractor_path):
+    def _load_extractor(self):
         import posture_mobilenet as pm
         self.pm = pm
-        kind = self.transformer.get("mobilenet_kind", "pretrained")
-        path = Path(extractor_path or LAB / "models" / f"mnv3_{kind}_extractor.keras")
-        if path.exists():
-            model = pm.load_extractor(str(path))
-        elif kind == "pretrained":
-            # frozen ImageNet MobileNetV3-Small + avg pooling: rebuilt exactly, no training involved
-            model = pm.build_pretrained_extractor()
-        else:
-            raise FileNotFoundError(f"Fine-tuned extractor not found: {path} (get it from the MobileNet team)")
+        model = pm.build_pretrained_extractor()
         fn = tf.function(lambda x: model(x, training=False), reduce_retracing=True)
         fn(np.zeros((1, pm.IMG_SIZE, pm.IMG_SIZE, 3), "float32"))           # warm-up
         return fn
 
     # ---- features -> prediction (no MediaPipe needed) -------------------
     def transform(self, mediapipe_features, mobilenet_vector=None):
-        return fe.transform_live(self.set_name, mediapipe_features, mobilenet_vector)
+        return fe.transform_live(self.set_name, mediapipe_features, mobilenet_vector, transformer=self.transformer)
 
     def predict_features(self, mediapipe_features, mobilenet_vector=None):
         """Raw MediaPipe feature dict (+ raw 576-d MobileNet vector for Set B) -> probabilities (4,)."""
@@ -122,7 +108,7 @@ class ModelBPredictor:
             out["timings_ms"]["total"] = (t1 - t0) * 1000
             return out
         vec = self.mobilenet_vector(frame_bgr) if self.set_name == "B" else None
-        t2 = time.perf_counter()
+        t2 = time.perf_counter() if self.set_name == "B" else t1
         probs = self._mlp(self.transform(feats, vec)).numpy()[0]
         t3 = time.perf_counter()
         out.update(label=CLASSES[int(probs.argmax())], confidence=float(probs.max()), probs=probs)
@@ -240,13 +226,24 @@ def evaluate_video(video_path, true_label=None, predictor=None, alpha=0.3, every
     return report
 
 
-def evaluate_videos(manifest_csv, out_dir=None, **kw):
+def evaluate_videos(manifest_csv, out_dir=None, *, clips=None, **kw):
     """manifest_csv columns: video_path, label (empty = per-frame labels file / unknown), optional condition."""
     out_dir = Path(out_dir or LAB / "outputs" / "model_B" / "video_eval")
     out_dir.mkdir(parents=True, exist_ok=True)
     predictor = kw.pop("predictor", None) or ModelBPredictor()
     reports = []
-    for _, row in pd.read_csv(manifest_csv).iterrows():
+    manifest = pd.read_csv(manifest_csv)
+    if clips is not None:
+        stems = manifest["video_path"].map(lambda path: Path(path.replace("\\", "/")).stem)
+        if not stems.is_unique:
+            raise ValueError("Duplicate video filenames in manifest")
+        manifest = manifest.set_index(stems).loc[clips]
+    for _, row in manifest.iterrows():
+        # A teammate may have recorded on another machine. Resolve beside the manifest.
+        if not Path(row["video_path"]).is_file():
+            local = Path(manifest_csv).parent / Path(row["video_path"].replace("\\", "/")).name
+            row = row.copy()
+            row["video_path"] = str(local)
         label = row.get("label")
         label = label if isinstance(label, str) and label else None
         rep = evaluate_video(row["video_path"], label, predictor,
@@ -261,11 +258,14 @@ def evaluate_videos(manifest_csv, out_dir=None, **kw):
     return df
 
 
-def run_webcam(camera=0, alpha=0.3):
-    """Minimal live demo / sanity check (the full app with recommendations is built separately)."""
-    predictor, smoother = ModelBPredictor(), TemporalSmoother(alpha)
+def run_webcam(camera=0, alpha=0.3, *, model="B", bundle=None):
+    predictor = ModelBPredictor(model, bundle=bundle)
+    title = f"Model {model} (Q to quit)"
+    smoother = TemporalSmoother(alpha)
     cap = cv2.VideoCapture(camera)
     try:
+        if not cap.isOpened():
+            raise RuntimeError(f"Cannot open camera {camera}. Check camera permissions or try --camera 1.")
         while True:
             ok, frame = cap.read()
             if not ok:
@@ -274,13 +274,13 @@ def run_webcam(camera=0, alpha=0.3):
             if r["person_found"]:
                 label, probs = smoother.update(r["probs"])
                 frame = predictor.mpp.draw_pose_overlay(frame, r["pose_landmarks"])
-                text = f"{label} ({probs.max():.2f})  {1000 / r['timings_ms']['total']:.0f} FPS"
+                text = f"{label}  {probs.max():.1%}  {1000 / r['timings_ms']['total']:.0f} FPS"
             else:
                 smoother.missed()
                 text = "no person detected"
             cv2.putText(frame, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
-            cv2.imshow("Model B (q to quit)", frame)
-            if cv2.waitKey(1) & 0xFF == ord("q"):
+            cv2.imshow(title, frame)
+            if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
                 break
     finally:
         cap.release()
@@ -289,32 +289,50 @@ def run_webcam(camera=0, alpha=0.3):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Model B predictions")
+    ap = argparse.ArgumentParser(description="Sitting posture prediction")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("image")
-    s.add_argument("paths", nargs="+")
-    s = sub.add_parser("video")
-    s.add_argument("path")
-    s.add_argument("--label", choices=CLASSES)
-    s.add_argument("--alpha", type=float, default=0.3)
-    s = sub.add_parser("videos", help="CSV with columns video_path,label")
-    s.add_argument("manifest")
-    s = sub.add_parser("webcam")
-    s.add_argument("--camera", type=int, default=0)
+    image = sub.add_parser("image")
+    image.add_argument("paths", nargs="+")
+    video = sub.add_parser("video")
+    video.add_argument("path")
+    video.add_argument("--label", choices=CLASSES)
+    videos = sub.add_parser("videos")
+    videos.add_argument("manifest", type=Path)
+    videos.add_argument("--session", type=int, help="Evaluate one numbered webcam session")
+    videos.add_argument("--out", type=Path)
+    webcam = sub.add_parser("webcam")
+    webcam.add_argument("--camera", type=int, default=0)
+    for parser in (image, video, videos, webcam):
+        parser.add_argument("--model", choices=["A", "B"], default="B")
+        parser.add_argument("--bundle", type=Path, help="Optional locally trained model directory")
+        parser.add_argument("--alpha", type=float, default=0.3)
     a = ap.parse_args()
-
-    if a.cmd == "image":
-        predictor = ModelBPredictor()
-        predictor.pose = predictor.mpp.create_pose_detector(static_image_mode=True)   # single photos
-        for p in a.paths:
-            r = predictor.predict_frame(cv2.imread(p))
-            print(p, r["label"], None if r["probs"] is None else dict(zip(CLASSES, r["probs"].round(3))))
-    elif a.cmd == "video":
-        print(json.dumps(evaluate_video(a.path, a.label, alpha=a.alpha), indent=2))
-    elif a.cmd == "videos":
-        evaluate_videos(a.manifest)
-    else:
-        run_webcam(a.camera)
+    if not 0 < a.alpha <= 1:
+        ap.error("--alpha must be greater than 0 and at most 1")
+    if a.cmd == "webcam":
+        return run_webcam(a.camera, a.alpha, model=a.model, bundle=a.bundle)
+    predictor = ModelBPredictor(a.model, bundle=a.bundle)
+    try:
+        if a.cmd == "image":
+            predictor.close()
+            predictor.pose = predictor.mpp.create_pose_detector(static_image_mode=True)
+            for p in a.paths:
+                r = predictor.predict_frame(cv2.imread(p))
+                print(p, r["label"], r["confidence"])
+        elif a.cmd == "video":
+            print(json.dumps(evaluate_video(a.path, a.label, predictor, alpha=a.alpha), indent=2))
+        else:
+            clips = None
+            if a.session is not None:
+                clips = [f"webcam_{label}_{a.session}" for label in CLASSES]
+            out = a.out or LAB / "outputs" / f"model_{a.model}" / "video_eval"
+            if out.exists():
+                out = out / time.strftime("run_%Y%m%d_%H%M%S")
+            out.mkdir(parents=True, exist_ok=False)
+            print(f"Saving results to {out}", flush=True)
+            evaluate_videos(a.manifest, out_dir=out, predictor=predictor, clips=clips, alpha=a.alpha)
+    finally:
+        predictor.close()
 
 
 if __name__ == "__main__":

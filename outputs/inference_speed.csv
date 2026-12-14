@@ -1,3 +1,0 @@
-extractor,params,ms_per_frame,max_FPS
-Pretrained (576-d),939120,25.02,40.0
-Fine-tuned (128-d),1012976,24.65,40.6

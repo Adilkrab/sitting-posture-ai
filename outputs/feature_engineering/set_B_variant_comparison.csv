@@ -1,5 +1,0 @@
-variant,mobilenet_kind,pca_variance,mobilenet_dims,total_dims,val_accuracy,val_macro_F1
-PCA 80% var (pretrained 576-d),pretrained,0.8,48,114,0.5076,0.503
-PCA 90% var (pretrained 576-d),pretrained,0.9,95,161,0.6136,0.5512
-PCA 95% var (pretrained 576-d),pretrained,0.95,151,217,0.5985,0.5389
-Fine-tuned 128-d (no PCA),finetuned,,128,194,0.5833,0.5111

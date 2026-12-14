@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, model_A]
   pull_request:
 
 jobs:
@@ -15,8 +15,8 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Install lightweight deps (no MediaPipe / Torch needed for unit tests)
-        run: pip install numpy pandas scikit-learn pyyaml pytest ruff
+        run: pip install numpy==1.26.4 pandas==3.0.6 scikit-learn==1.7.2 pytest ruff opencv-contrib-python-headless==4.11.0.86 joblib==1.6.0
       - name: Lint
-        run: ruff check src scripts tests
+        run: ruff check .
       - name: Test
         run: pytest -q

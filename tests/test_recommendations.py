@@ -23,12 +23,12 @@ def test_low_confidence_frames_ignored():
 
 
 def test_every_label_has_a_recommendation():
-    import yaml
+    import json
+    from pathlib import Path
 
-    from posture.config import DEFAULT_CONFIG
-
-    labels = yaml.safe_load(DEFAULT_CONFIG.read_text())["labels"]
-    assert set(labels) <= set(RECOMMENDATIONS)
+    for model in ["model_A", "model_B"]:
+        config = Path(__file__).resolve().parents[1] / "models" / model / f"{model}_config.json"
+        assert set(json.loads(config.read_text())["classes"]) <= set(RECOMMENDATIONS)
 
 
 def test_feature_tips():

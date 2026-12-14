@@ -1,11 +1,5 @@
-clip,condition,true_label,n_frames,detection_rate,flip_rate_raw,flip_rate_smoothed,mean_confidence,pipeline_fps,accuracy_raw,accuracy_smoothed,ms_mediapipe,ms_mobilenet,ms_transform_mlp,ms_total,reaction_s_raw,reaction_s_smoothed
-normal_good,normal,good,750,1.0,0.0721,0.032,0.6389,20.2,0.7293,0.7413,22.39,19.09,8.03,49.51,,
-normal_side_lean,normal,side_lean,285,1.0,0.1549,0.0563,0.6028,19.3,0.3754,0.3895,22.79,20.86,8.19,51.83,,
-normal_slouching,normal,slouching,255,1.0,0.0669,0.0276,0.7864,20.6,0.902,0.9333,22.18,18.72,7.65,48.55,,
-normal_slumping,normal,slumping,210,1.0,0.0383,0.0287,0.6642,21.4,0.8238,0.8476,21.38,17.85,7.49,46.72,,
-normal_mixed,normal,per-frame,720,1.0,0.0848,0.0292,0.6831,20.9,0.7042,0.7069,21.65,18.57,7.69,47.91,0.438,0.089
-lowlight_good,lowlight,good,750,1.0,0.0748,0.0214,0.6309,19.2,0.832,0.8587,23.24,20.07,8.75,52.07,,
-lowlight_side_lean,lowlight,side_lean,285,1.0,0.1197,0.0458,0.6872,18.7,0.0947,0.0596,22.87,21.27,9.47,53.6,,
-lowlight_slouching,lowlight,slouching,255,1.0,0.1142,0.0354,0.7043,21.9,0.7882,0.8549,20.73,17.44,7.42,45.6,,
-lowlight_slumping,lowlight,slumping,210,1.0,0.0,0.0,0.8197,21.5,1.0,1.0,20.36,18.7,7.51,46.57,,
-lowlight_mixed,lowlight,per-frame,720,1.0,0.0515,0.0181,0.7508,21.4,0.6764,0.6556,20.71,18.32,7.63,46.66,0.0,0.444
+clip,condition,true_label,n_frames,detection_rate,flip_rate_raw,flip_rate_smoothed,mean_confidence,pipeline_fps,accuracy_raw,accuracy_smoothed,ms_mediapipe,ms_mobilenet,ms_transform_mlp,ms_total
+webcam_good_1,webcam,good,600,1.0,0.0367,0.02,0.7058,10.8,0.195,0.1833,58.69,22.49,11.1,92.28
+webcam_side_lean_1,webcam,side_lean,600,1.0,0.1486,0.0584,0.5949,8.7,0.07,0.0533,74.33,27.19,13.94,115.47
+webcam_slouching_1,webcam,slouching,600,1.0,0.0301,0.01,0.8995,8.4,0.8833,0.8733,76.23,27.97,14.23,118.43
+webcam_slumping_1,webcam,slumping,600,1.0,0.025,0.005,0.9255,10.8,0.0,0.0,59.95,21.81,11.03,92.79

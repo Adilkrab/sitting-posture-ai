@@ -1,0 +1,15 @@
+# Python 3.11. Only one OpenCV wheel (GUI + contrib, required by MediaPipe).
+tensorflow==2.19.1
+keras==3.10.0
+numpy==1.26.4
+pandas==3.0.6
+scikit-learn==1.7.2
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+protobuf==4.25.9
+jax==0.7.1
+jaxlib==0.7.1
+joblib==1.6.0
+matplotlib==3.11.2
+pytest
+ruff

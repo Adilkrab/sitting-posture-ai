@@ -1,9 +1,4 @@
-# Input are MediaPipe features (method 1) and MobileNetV3 features (method 2)
-# Consists of 2 outputs, Set A (MediaPipe only for Model A) and Set B (MediaPipe + MobileNetV3 for Model B)
-# To avoid data leakage, split by participant (no person repreated for train and test sets)
-# and also, split is decided first, then PCA are fitted on train only
-
-#inmprting the libraries 
+"""Shared train-only transforms and feature tables for the two posture models."""
 import json
 from pathlib import Path
 
@@ -11,70 +6,135 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, f1_score
 from sklearn.preprocessing import StandardScaler
 
-# configuring the path
 LAB = Path(__file__).resolve().parent.parent
-MEDIAPIPE_CSV = LAB / "mediapipe_group" / "outputs" / "mediapipe_features.csv"
-MOBILENET_PRE_CSV = LAB / "outputs" / "mobilenet_pretrained_features.csv"   # 576 numbers per image
-MOBILENET_FT_CSV = LAB / "outputs" / "mobilenet_finetuned_features.csv"     # 128 numbers per image
-SPLIT_CSV = LAB / "outputs" / "split.csv"
-
-OUT_DIR = LAB / "outputs" / "feature_engineering"
-MODEL_DIR = LAB / "models" / "feature_engineering"
-
+SOURCE = LAB / "data/processed/source"
+AUGMENTATION = SOURCE.parent / "augmentation"
+MEDIAPIPE_CSV = SOURCE / "mediapipe_features.csv"
+MOBILENET_PRE_CSV = SOURCE / "mobilenet_pretrained_features.csv"
+SPLIT_CSV = SOURCE / "split.csv"
+OUT_DIR = SOURCE.parent / "features"
 CLASSES = ["good", "side_lean", "slouching", "slumping"]
 INFO_COLS = ["image_id", "participant_id", "label", "label_binary", "posture_type", "split"]
 
-# columns in the MediaPipe file that are not about posture
-# (image size only tells which camera was used)
-NOT_FEATURES = ["participant_id", "label", "label_binary", "posture_type",
-                "filepath", "image_width", "image_height"]
+
+IDENTITY = ["participant_id", "label", "label_binary", "posture_type"]
+DEFAULTS = dict(flip_probability=0.5, brightness=0.2, contrast=0.2, zoom=0.1, translation=0.05, noise=3.0)
+PRE = [f"mnv3pre_{i}" for i in range(576)]
 
 
-# load data and use the participant-based split
-def load_data():
-    mp = pd.read_csv(MEDIAPIPE_CSV).set_index("image_id")
-    pre = pd.read_csv(MOBILENET_PRE_CSV).set_index("image_id")
-    ft = pd.read_csv(MOBILENET_FT_CSV).set_index("image_id")
-    split = pd.read_csv(SPLIT_CSV)
-
-    # We reuse split.csv from the MobileNet part, because the fine-tuned MobileNet
-    # was trained on those train participants. A new split would cause leakage.
-
-    # keep only images that both methods have (MediaPipe could not detect 11 images)
-    # so Set A and Set B use exactly the same images
-    common = split[split["image_id"].isin(mp.index) & split["image_id"].isin(pre.index)
-                   & split["image_id"].isin(ft.index)]
-    info = mp.loc[common["image_id"], ["participant_id", "label", "label_binary", "posture_type"]]
-    info = info.reset_index().merge(common, on="image_id").sort_values("image_id").reset_index(drop=True)
-
-    # checking whether both methods give the same label
-    if (pre.loc[info["image_id"], "label"].values != info["label"].values).any():
-        raise ValueError("MediaPipe and MobileNet files have different labels for some images")
-
-    # checking whether every participant is in only one split
-    splits_per_person = info.groupby("participant_id")["split"].nunique()
-    if (splits_per_person > 1).any():
-        raise ValueError("Data leakage! Participant in more than one split: "
-                         + str(list(splits_per_person[splits_per_person > 1].index)))
-
-    return info, mp, pre, ft
+def indexed(path):
+    frame = pd.read_csv(path).set_index("image_id")
+    if frame.index.hasnans or not frame.index.is_unique:
+        raise ValueError(f"Missing or duplicate image IDs: {path}")
+    return frame
 
 
-# MediaPipe features (used in Set A and Set B)
+def validate(rows):
+    if rows[INFO_COLS + ["source_image_id"]].isna().any().any() or rows.image_id.duplicated().any():
+        raise ValueError("Missing metadata or duplicate image IDs")
+    if (not rows.label.isin(CLASSES).all() or not rows.split.isin(["train", "val", "test"]).all()
+            or not rows.augmented.isin([True, False]).all()
+            or not rows.label.eq(rows.posture_type).all()
+            or not rows.label_binary.eq(np.where(rows.label == "good", "good", "bad")).all()):
+        raise ValueError("Unknown label or split")
+    for group in ("participant_id", "source_image_id"):
+        if rows.groupby(group).split.nunique().gt(1).any():
+            raise ValueError(f"Split overlap: {group}")
+    aug = rows[rows.augmented]
+    originals = rows[~rows.augmented].set_index("image_id")
+    if (originals.source_image_id != originals.index).any() or (aug.split != "train").any():
+        raise ValueError("Invalid source or augmented evaluation row")
+    expected = originals.reindex(aug.source_image_id)
+    for col in IDENTITY + ["split"]:
+        if not np.array_equal(aug[col].values, expected[col].values):
+            raise ValueError(f"Source mismatch: {col}")
+
+
+def check_keys(info, features):
+    if not info.index.isin(features.index).all():
+        raise ValueError(f"Missing features for {list(info.index.difference(features.index)[:3])}")
+    for key in IDENTITY:
+        if not np.array_equal(info[key].values, features.loc[info.index, key].values):
+            raise ValueError(f"Inconsistent {key}")
+
+
+def load_data(augmentation=None):
+    meta = indexed(SOURCE / "metadata_clean.csv")
+    split = indexed(SPLIT_CSV)
+    mp, pre = indexed(MEDIAPIPE_CSV), indexed(MOBILENET_PRE_CSV)
+    if len(meta.index.symmetric_difference(split.index)) or not mp.index.isin(meta.index).all():
+        raise ValueError("Metadata and split IDs disagree")
+    info = meta[IDENTITY].join(split).sort_index()
+    info["source_image_id"] = info.index
+    info["augmented"] = False
+    validate(info.reset_index())
+    info = info.loc[info.index.isin(mp.index)]
+    baseline = indexed(SOURCE / "split_record.csv")
+    if len(info.index.symmetric_difference(baseline.index)) or not info.split.equals(baseline.loc[info.index, "split"]):
+        raise ValueError("Eligible originals or assignments changed from baseline")
+    check_keys(info, baseline)
+    if info.split.value_counts().to_dict() != {"train": 616, "val": 132, "test": 213}:
+        raise ValueError("Expected the original participant split")
+    if augmentation is not None:
+        summary = json.loads((augmentation / "quality_report.json").read_text())
+        if (summary["seed"], summary["variants"], summary["settings"]) != (42, 2, DEFAULTS):
+            raise ValueError("Unexpected augmentation settings")
+        manifest = indexed(augmentation / "manifest.csv")
+        if (not manifest.status.isin(["accepted", "rejected"]).all()
+                or manifest.index.isin(meta.index.union(info.index)).any()):
+            raise ValueError("Invalid augmentation IDs or statuses")
+        if manifest.duplicated(["source_image_id", "variant"]).any():
+            raise ValueError("Duplicate source variant")
+        hashes = manifest.loc[manifest.status == "accepted", "image_hash"]
+        if hashes.isna().any() or not hashes.is_unique:
+            raise ValueError("Missing or duplicate accepted image hash")
+        extra = manifest[IDENTITY + ["split", "source_image_id"]].assign(augmented=True)
+        validate(pd.concat([info, extra]).reset_index())
+        counts = extra.groupby("source_image_id").size()
+        if not counts.reindex(info[info.split == "train"].index).eq(summary["variants"]).all():
+            raise ValueError("Incomplete variant coverage")
+        accepted = extra[manifest.status == "accepted"]
+        if len(accepted) != 1196 or len(accepted) != summary["accepted"]:
+            raise ValueError("Unexpected accepted image count")
+        info = pd.concat([info, accepted])
+        for table, name in [(mp, "mediapipe"), (pre, "mobilenet_pretrained")]:
+            add = indexed(augmentation / f"{name}_features.csv")
+            if len(accepted.index.symmetric_difference(add.index)) or set(table.columns) != set(add.columns):
+                raise ValueError(f"Unexpected IDs or schema: {name}")
+            combined = pd.concat([table, add[table.columns]], verify_integrity=True)
+            if name == "mediapipe":
+                mp = combined
+            else:
+                pre = combined
+    for frame in (mp, pre):
+        check_keys(info, frame)
+    info = info.reset_index()
+    validate(info)
+    vectors = pre.loc[info.image_id, PRE]
+    if not np.isfinite(vectors.values).all():
+        raise ValueError("Non-finite pretrained features")
+    return info, mp, vectors
+
+
+GEOMETRIC = (
+    "shoulder_width_norm", "shoulder_midpoint_x", "shoulder_midpoint_y",
+    "nose_to_shoulder_y", "eye_to_shoulder_y", "ear_to_shoulder_y", "nose_to_shoulder_z",
+    "eye_to_shoulder_width_ratio", "ear_to_shoulder_width_ratio", "nose_x_offset",
+    "abs_nose_x_offset", "eye_x_offset", "shoulder_y_asymmetry", "shoulder_tilt_deg",
+    "abs_shoulder_tilt_deg", "head_roll_deg", "abs_head_roll_deg", "neck_lean_deg",
+    "abs_neck_lean_deg", "face_vertical_span", "head_pitch_ratio",
+)
+
+
 def fit_mediapipe(train):
-    columns = [c for c in train.columns if c not in NOT_FEATURES]
-    # remove columns with more than 50% missing values (elbow angles, wrist distance)
-    columns = [c for c in columns if train[c].isna().mean() <= 0.5]
-    # remove columns that never change
-    columns = [c for c in columns if train[c].std() > 0]
-
+    columns = list(GEOMETRIC)
+    if train[columns].isna().all().any():
+        raise ValueError("Cannot impute an entirely missing geometric feature")
     medians = train[columns].median() # used to fill missing values
     scaler = StandardScaler().fit(train[columns].fillna(medians).values)
-    return {"columns": columns, "medians": medians, "scaler": scaler}
+    return {"mode": "geometric", "columns": columns, "medians": medians, "scaler": scaler}
 
 
 def apply_mediapipe(t, rows):
@@ -107,7 +167,7 @@ def mobilenet_names(t):
 
 
 # build a feature set (fit on train rows and then apply to all rows)
-def build_set(info, mp, mobilenet=None, pca_variance=None):
+def build_set(info, mp, mobilenet=None, pca_variance=0.90):
     train_ids = info.loc[info["split"] == "train", "image_id"]
     all_ids = info["image_id"]
 
@@ -126,136 +186,30 @@ def build_set(info, mp, mobilenet=None, pca_variance=None):
     return data, t
 
 
-def val_score(data):
-    # check using logistic regression: train on train, score on val
-    # (only to compare feature options, not the final model)
-    features = [c for c in data.columns if c not in INFO_COLS]
-    train, val = data[data["split"] == "train"], data[data["split"] == "val"]
-    clf = LogisticRegression(max_iter=3000, class_weight="balanced", random_state=42)
-    clf.fit(train[features].values, train["label"])
-    pred = clf.predict(val[features].values)
-    return round(accuracy_score(val["label"], pred), 4), round(f1_score(val["label"], pred, average="macro"), 4)
-
 def main():
+    info, mp, pre = load_data(AUGMENTATION)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-
-    info, mp, pre, ft = load_data()
-    info.to_csv(OUT_DIR / "split_record.csv", index=False)
-    people = info.groupby(["participant_id", "split"]).size().rename("n_images").reset_index()
-    people.sort_values(["split", "participant_id"]).to_csv(OUT_DIR / "split_participants.csv", index=False)
-    print(f"{len(info)} images")
-    for s in ["train", "val", "test"]:
-        print(f"  {s:5s}: {', '.join(sorted(info.loc[info['split'] == s, 'participant_id'].unique()))}")
-
-    # Set A accuracy and F1 Score 
-    set_a, t_a = build_set(info, mp)
-    acc, f1 = val_score(set_a)
-    print(f"Set A: {len(t_a['mediapipe']['columns'])} features, val acc {acc}, val F1 {f1}")
-
-    # Set B PCA (80/90/95%) and the fine-tuned MobileNet (keep the best on val)
-    options = [("pretrained", 0.80), ("pretrained", 0.90), ("pretrained", 0.95), ("finetuned", None)]
-    results = []
-    best = None
-    for kind, var in options:
-        mobilenet = pre if kind == "pretrained" else ft
-        data, t = build_set(info, mp, mobilenet, var)
-        t["mobilenet_kind"] = kind
-        acc, f1 = val_score(data)
-        name = f"PCA {int(var * 100)}% var (pretrained 576-d)" if var else "Fine-tuned 128-d (no PCA)"
-        n_mnv = len(mobilenet_names(t["mobilenet"]))
-        n_total = data.shape[1] - len(INFO_COLS)
-        results.append({"variant": name, "mobilenet_kind": kind, "pca_variance": var,
-                        "mobilenet_dims": n_mnv, "total_dims": n_total,
-                        "val_accuracy": acc, "val_macro_F1": f1})
-        print(f"Set B {name:34s}: {n_total} features, val acc {acc}, val F1 {f1}")
-        if best is None or f1 > best[2]["val_macro_F1"]:
-            best = (data, t, results[-1])
-    set_b, t_b, best_result = best
-    print("Set B chosen:", best_result["variant"])
-    results = pd.DataFrame(results)
-    results.to_csv(OUT_DIR / "set_B_variant_comparison.csv", index=False)
-
-    # save datasets and fitted scaler/PCA 
-    for name, data in [("A", set_a), ("B", set_b)]:
-        for s in ["train", "val", "test"]:
-            data[data["split"] == s].to_csv(OUT_DIR / f"set_{name}_{s}.csv", index=False)
-    joblib.dump(t_a, MODEL_DIR / "set_A_transformer.joblib")
-    joblib.dump(t_b, MODEL_DIR / "set_B_transformer.joblib")
-
-    summary = {
-        "n_images": len(info),
-        "split_counts": info["split"].value_counts().to_dict(),
-        "class_counts_per_split": info.groupby(["split", "label"]).size().unstack(fill_value=0).to_dict("index"),
-        "excluded_images_no_mediapipe": sorted(set(pre.index) - set(info["image_id"])),
-        "set_A_features": len(t_a["mediapipe"]["columns"]),
-        "set_B_features": set_b.shape[1] - len(INFO_COLS),
-        "set_B_chosen": best_result["variant"],
-        "mediapipe_columns_dropped": [c for c in mp.columns if c not in NOT_FEATURES
-                                      and c not in t_a["mediapipe"]["columns"]],
-        "fitted_on_train_rows": int((info["split"] == "train").sum()),
-    }
-    with open(OUT_DIR / "feature_engineering_summary.json", "w") as f:
-        json.dump(summary, f, indent=2)
-
-    make_figures(pre, info, results)
-    print("Saved to", OUT_DIR, "and", MODEL_DIR)
+    for name in "AB":
+        data, t = build_set(info[INFO_COLS], mp, pre if name == "B" else None)
+        t["experiment"] = "E4"
+        t["features"] = list(GEOMETRIC)
+        if name == "B":
+            t["mobilenet_kind"] = "pretrained"
+            t["features"] += mobilenet_names(t["mobilenet"])
+        if not np.isfinite(data[t["features"]].values).all():
+            raise ValueError("Non-finite inputs")
+        for split, rows in data.groupby("split"):
+            rows.to_csv(OUT_DIR / f"set_{name}_{split}.csv", index=False)
+        joblib.dump(t, OUT_DIR / f"set_{name}_transformer.joblib")
+        print(name, len(t["features"]), data.split.value_counts().to_dict())
 
 
-def make_figures(pre, info, results):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    (OUT_DIR / "figures").mkdir(exist_ok=True)
-
-    # how much variance PCA keeps for each number of components (train only)
-    train = pre.loc[info.loc[info["split"] == "train", "image_id"]]
-    X = StandardScaler().fit_transform(train[[c for c in train.columns if c.startswith("mnv3")]].values)
-    cumulative = np.cumsum(PCA(random_state=42).fit(X).explained_variance_ratio_)
-    plt.figure(figsize=(6, 4))
-    plt.plot(range(1, len(cumulative) + 1), cumulative)
-    for v in [0.80, 0.90, 0.95]:
-        k = int(np.searchsorted(cumulative, v) + 1)
-        plt.axhline(v, ls=":", color="grey", lw=0.8)
-        plt.annotate(f"{int(v * 100)}% -> {k} PCs", (k, v), xytext=(5, -12), textcoords="offset points", fontsize=8)
-    plt.xlabel("Number of principal components")
-    plt.ylabel("Cumulative explained variance")
-    plt.title("PCA on MobileNetV3 features (train participants only)")
-    plt.tight_layout()
-    plt.savefig(OUT_DIR / "figures" / "pca_explained_variance.png", dpi=150)
-    plt.close()
-
-    # PCA vs fine-tuned MobileNet
-    plt.figure(figsize=(7, 3.5))
-    plt.barh(results["variant"], results["val_macro_F1"])
-    plt.xlabel("Validation macro-F1 (logistic regression check)")
-    plt.title("MobileNetV3 reduction: PCA vs fine-tuning")
-    plt.tight_layout()
-    plt.savefig(OUT_DIR / "figures" / "set_B_variant_comparison.png", dpi=150)
-    plt.close()
-
-
-
-def load_set(set_name="A", split="train"):
-    """Returns X, y, participant ids. y is a number: 0=good 1=side_lean 2=slouching 3=slumping"""
-    df = pd.read_csv(OUT_DIR / f"set_{set_name}_{split}.csv")
-    features = [c for c in df.columns if c not in INFO_COLS]
-    y = df["label"].map({c: i for i, c in enumerate(CLASSES)}).values
-    return df[features].values.astype("float32"), y, df["participant_id"].values
-
-
-_loaded = {}
-
-
-def transform_live(set_name, mediapipe_features, mobilenet_vector=None):
-    """
-    For the real-time app: one webcam frame -> one row ready for the model.
-      mediapipe_features : dict from mediapipe_preprocessing.extract_features_from_image()
-      mobilenet_vector   : output of posture_mobilenet.PostureFeatureExtractor (Set B only)
-    """
-    if set_name not in _loaded: # load the saved scaler/PCA only once, not every frame
-        _loaded[set_name] = joblib.load(MODEL_DIR / f"set_{set_name}_transformer.joblib")
-    t = _loaded[set_name]
+def transform_live(set_name, mediapipe_features, mobilenet_vector=None, *, transformer):
+    t = transformer
+    if t["set"] != set_name:
+        raise ValueError("Wrong transformer for model")
+    if "experiment" in t and not set(t["mediapipe"]["columns"]).issubset(mediapipe_features):
+        raise ValueError("Missing selected MediaPipe columns")
     X = apply_mediapipe(t["mediapipe"], pd.DataFrame([mediapipe_features]))
     if set_name == "B":
         X_mnv = apply_mobilenet(t["mobilenet"], np.asarray(mobilenet_vector, dtype=float).reshape(1, -1))
