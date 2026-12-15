@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This project classifies a seated person's upper-body posture as **good**, **side_lean**, **slouching** or **slumping**. The team compares a pose-only MLP with a second MLP that also sees image appearance. Both use the selected E4 configuration. **Start with Model A for the demo.** It was faster and more accurate on the four recorded clips.
+This project classifies a seated person's upper-body posture as **good**, **side_lean**, **slouching** or **slumping**. The team compares a pose-only MLP with a second MLP that also sees image appearance. Both use the selected E4 configuration. **Start with Model A for the demo.** On the four session 2 clips, A achieved 98.21% smoothed accuracy at 26.97 FPS and B achieved 50.00% at 12.67 FPS. Performance varied across sessions. See the [recorded video results](#recorded-videos) alongside the [historical image results](#historical-images) when assessing generalization.
 
 The checkpoints are included. For a webcam demonstration, complete [Environment Setup](#environment-setup) and go directly to [Live prediction](#live-prediction). No training, private photographs or experiment scripts are needed.
 
@@ -129,11 +129,11 @@ python model_B/make_test_videos.py record --label slumping --seconds 20
 
 ### Offline video evaluation
 
-Obtain the four original `webcam_<label>_1.mp4` files and the private manifest from the team. Keep them together under `data/interim/videos/`. The CSV needs `video_path,label,condition`. A missing original absolute path falls back to the filename beside the manifest. Use `--session 1` to select the original clips even if later sessions are listed. Omit that option to process the entire manifest.
+Obtain the four `webcam_<label>_2.mp4` files and the private manifest from the team. Keep them together under `data/interim/videos/`. The CSV needs `video_path,label,condition`. A missing original absolute path falls back to the filename beside the manifest. Use `--session 2` to reproduce the published comparison. Omit that option to process the entire manifest.
 
 ```powershell
-python model_B/predict_b.py videos data/interim/videos/manifest.csv --model A --session 1
-python model_B/predict_b.py videos data/interim/videos/manifest.csv --model B --session 1
+python model_B/predict_b.py videos data/interim/videos/manifest.csv --model A --session 2
+python model_B/predict_b.py videos data/interim/videos/manifest.csv --model B --session 2
 python scripts/video_summary.py
 ```
 
@@ -192,19 +192,21 @@ foreach ($model in "model_A","model_B") {
 
 ### Recorded videos
 
-Four single-posture clips each contain 600 frames at 30 FPS. Detection was 100% for both models. Accuracy and pooled macro F1 use labelled detected frames. Flip rate measures consecutive label changes within each clip on detected frames, averaged across the four clips. FPS is 1,000 divided by mean total pipeline milliseconds. It excludes playback and display. A retains a zero MobileNet timing column to preserve the common schema.
+**Session 2** uses only `webcam_good_2.mp4`, `webcam_side_lean_2.mp4`, `webcam_slouching_2.mp4` and `webcam_slumping_2.mp4`. Each clip contains 600 frames at 30 FPS. The published CSVs come from A's `run_20261216_000713` and B's `run_20261216_001027`. Both models detected a person in all 2,400 frames. Mean raw confidence was 74.40% for A and 85.83% for B.
+
+Accuracy and pooled macro F1 use labelled detected frames. Flip rate measures consecutive label changes within each clip on detected frames, averaged across the four clips before rounding. FPS is 1,000 divided by mean total pipeline milliseconds. It excludes playback and display. A retains a zero MobileNet timing column to preserve the common schema.
 
 | Model | Raw → smoothed accuracy | Raw → smoothed macro F1 | Raw → smoothed flip rate | ms/frame | FPS |
 |---|---:|---:|---:|---:|---:|
-| [A](outputs/model_A/video_eval/video_results.csv) | 62.54% → 63.25% | 0.567 → 0.575 | 2.96% → 2.05% | 55.89 | 17.89 |
-| [B](outputs/model_B/video_eval/video_results.csv) | 28.71% → 27.75% | 0.200 → 0.188 | 6.01% → 2.34% | 104.74 | 9.55 |
+| [A](outputs/model_A/video_eval/video_results.csv) | 98.21% → 98.21% | 0.9823 → 0.9823 | 0.25% → 0.25% | 37.07 | 26.97 |
+| [B](outputs/model_B/video_eval/video_results.csv) | 50.04% → 50.00% | 0.3759 → 0.3750 | 0.08% → 0.00% | 78.96 | 12.67 |
 
 | Smoothed accuracy | Good | Side lean | Slouching | Slumping |
 |---|---:|---:|---:|---:|
-| A | 66.33% | 98.00% | 83.00% | 5.67% |
-| B | 18.33% | 5.33% | 87.33% | 0.00% |
+| A | 100.00% | 96.67% | 97.17% | 99.00% |
+| B | 0.00% | 0.00% | 100.00% | 100.00% |
 
-B became more stable after smoothing while its accuracy decreased. The scores above were regenerated with E4 B. The earlier Model B checkpoint used a different input representation.
+**Session comparison.** With the same E4 models, smoothed accuracy rose from 63.25% to 98.21% for A and from 27.75% to 50.00% for B between the previous session and session 2. Slumping recognition rose from 5.67% to 99.00% for A and from 0.00% to 100.00% for B. B's good and side lean scores fell to zero. Differences between recording conditions can affect performance, and these clips alone cannot isolate the cause.
 
 ## Changes from Original Implementation
 
@@ -241,6 +243,8 @@ Run `python -m pytest -q` and `python -m ruff check .` from the repository root.
 
 ## Known Limitations
 
-Slumping was frequently confused with slouching. A correctly identified only 34 of the 600 slumping frames after smoothing and B identified none. Adjacent video frames are correlated, so 2,400 frames do not represent 2,400 independent observations. Held-out image accuracy was 62.96% and 63.81% for A across two people, versus 50.00% and 35.24% for B. The historical set was used in previous comparisons. More participants, camera positions and independent slumping recordings are needed for a stronger estimate.
+In session 2, B labelled every good and side lean frame as slouching after smoothing. Its zero flip rate therefore includes two consistently wrong clips. A correctly classified 2,357 of 2,400 frames, but adjacent frames are correlated and each posture was recorded only once in this session. High accuracy in one session does not establish generalization to unseen participants.
+
+Held-out image accuracy was 62.96% and 63.81% for A across two people, versus 50.00% and 35.24% for B. The historical set was used in previous comparisons. More participants, varied camera positions and repeated recordings under different lighting conditions would help measure how reliably the models distinguish all four postures.
 
 Timing varies with CPU load and includes feature extraction. The integrated webcam paths were checked with recorded frames and simulated Q input. Physical camera capture and recording were not tested during integration.

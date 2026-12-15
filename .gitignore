@@ -49,13 +49,13 @@ desktop.ini
 *.key
 /outputs/feature_engineering/
 /mediapipe_group/outputs/
-# Publish only the reviewed first-session tables. Keep later runs private.
+# Publish only the reviewed session 2 tables. Keep other runs private.
 /outputs/model_*/video_eval/*/
 /outputs/model_*/video_eval/*_frames.csv
-!/outputs/model_*/video_eval/webcam_good_1_frames.csv
-!/outputs/model_*/video_eval/webcam_side_lean_1_frames.csv
-!/outputs/model_*/video_eval/webcam_slouching_1_frames.csv
-!/outputs/model_*/video_eval/webcam_slumping_1_frames.csv
+!/outputs/model_*/video_eval/webcam_good_2_frames.csv
+!/outputs/model_*/video_eval/webcam_side_lean_2_frames.csv
+!/outputs/model_*/video_eval/webcam_slouching_2_frames.csv
+!/outputs/model_*/video_eval/webcam_slumping_2_frames.csv
 /models/retrained/
 !models/model_A/
 !models/model_B/
