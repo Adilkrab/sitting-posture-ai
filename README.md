@@ -206,7 +206,7 @@ Four single-posture clips each contain 600 frames at 30 FPS. Detection was 100% 
 
 B became more stable after smoothing while its accuracy decreased. The scores above were regenerated with E4 B. The earlier Model B checkpoint used a different input representation.
 
-## Changes from Teammates' Original Implementation
+## Changes from Original Implementation
 
 Baseline comparison against [model_A at 9889b3a](https://github.com/Adilkrab/sitting-posture-ai/tree/9889b3af8c393912be13936e5d57454c9a66def2).
 
