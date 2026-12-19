@@ -5,6 +5,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+# The real-photo augmentation path uses TensorFlow; initialize it before
+# importing sklearn (the normal source-table restore does not need it).
+if __name__ == "__main__" and "--augment" in sys.argv:
+    import tensorflow  # noqa: F401
+
 import pandas as pd
 from augmentation import generate, preflight
 
@@ -20,6 +25,7 @@ TABLES = ("outputs/metadata_clean.csv", "outputs/split.csv",
 
 def restore_sources():
     # No checkout, network access or writes to tracked files.
+    """Keep bundled tables and recover missing ones from the original local Git commit."""
     fe.SOURCE.mkdir(parents=True, exist_ok=True)
     for path in TABLES:
         dest = fe.SOURCE / Path(path).name
@@ -30,6 +36,7 @@ def restore_sources():
 
 
 def main():
+    """Load bundled tables or explicitly check raw photographs and generate or verify variants."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--images-root", type=Path, default=fe.LAB / "data/raw")
     parser.add_argument("--check", action="store_true", help="Validate eligible paths without generating variants")

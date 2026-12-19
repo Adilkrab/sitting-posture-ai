@@ -1,15 +1,21 @@
-# Python 3.11. Only one OpenCV wheel (GUI + contrib, required by MediaPipe).
-tensorflow==2.19.1
+# Runtime and training dependencies. Use 64-bit Python 3.11.
+# TensorFlow 2.16 is the last native Intel macOS release. Its older
+# ml-dtypes constraint requires an older, compatible JAX/JAXlib pair.
+tensorflow==2.19.1; platform_system != "Darwin" or platform_machine != "x86_64"
+tensorflow==2.16.2; platform_system == "Darwin" and platform_machine == "x86_64"
 keras==3.10.0
 numpy==1.26.4
 pandas==3.0.6
 scikit-learn==1.7.2
 mediapipe==0.10.21
+# Only one OpenCV wheel: GUI + contrib (required by MediaPipe).
 opencv-contrib-python==4.11.0.86
 protobuf==4.25.9
-jax==0.7.1
-jaxlib==0.7.1
+# MediaPipe 0.10.21 declares these transitive dependencies. Pin them
+# explicitly so newer JAX releases do not change the NumPy/TF constraints.
+jax==0.7.1; platform_system != "Darwin" or platform_machine != "x86_64"
+jaxlib==0.7.1; platform_system != "Darwin" or platform_machine != "x86_64"
+jax==0.4.28; platform_system == "Darwin" and platform_machine == "x86_64"
+jaxlib==0.4.28; platform_system == "Darwin" and platform_machine == "x86_64"
 joblib==1.6.0
 matplotlib==3.11.2
-pytest
-ruff

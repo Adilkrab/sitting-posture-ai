@@ -1,0 +1,4 @@
+# Install this file when running tests or lint, instead of requirements.txt.
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.8

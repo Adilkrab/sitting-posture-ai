@@ -2,21 +2,76 @@ name: CI
 
 on:
   push:
-    branches: [main, model_A]
+    branches: [main, model_A, model_B, updated_modelA_B]
   pull_request:
+  workflow_dispatch:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  python:
+    name: Python / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-15 is ARM64; the separate Intel runner exercises the
+        # platform-specific TensorFlow and JAX compatibility pins.
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      CUDA_VISIBLE_DEVICES: "-1"
+      TF_CPP_MIN_LOG_LEVEL: "3"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      TF_NUM_INTRAOP_THREADS: "1"
+      TF_NUM_INTEROP_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - name: Install lightweight deps (no MediaPipe / Torch needed for unit tests)
-        run: pip install numpy==1.26.4 pandas==3.0.6 scikit-learn==1.7.2 pytest ruff opencv-contrib-python-headless==4.11.0.86 joblib==1.6.0
-      - name: Lint
-        run: ruff check .
-      - name: Test
-        run: pytest -q
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Install Linux native runtime libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libportaudio2
+      - name: Install and verify dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -r requirements-dev.txt
+          python -m pip check
+      - name: Verify MediaPipe and OpenCV imports
+        run: python -c "import tensorflow; import mediapipe as mp; import cv2; print(mp.solutions.pose.Pose, cv2.__version__)"
+      - name: Lint active Python code
+        run: python -m ruff check .
+      - name: Unit tests and released model inference
+        run: python -m pytest -q
+      - name: Verify Python web analyser bundle
+        run: python web_app/src/analyser/model_a.py verify
+
+  web:
+    name: Web / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web_app/package-lock.json
+      - run: npm ci
+      - name: EMA and camera lifecycle regression tests
+        run: npm test
+      - name: Type check
+        run: npm exec -- tsc --noEmit
+      - name: Production build
+        run: npm run build

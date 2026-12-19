@@ -16,10 +16,14 @@ CORE = ("nose", "left_eye", "right_eye", "left_shoulder", "right_shoulder")
 
 def path_key(relative):
     # Windows/Drive exports may strip directory whitespace. Never change the ID or rename a file.
+    """Normalize Windows path components for comparison while retaining the original image ID."""
     return tuple(part.rstrip(" .").casefold() for part in Path(relative).parts)
 
 
-def preflight(info, root):
+def preflight(info: pd.DataFrame, root: str | Path) -> pd.DataFrame:
+    """Resolve metadata against raw files without renaming them.
+    Return the original split and eligibility alongside each match. Missing,
+    empty or ambiguous files are flagged before any images are augmented."""
     root = Path(root).resolve()
     files = defaultdict(list)
     for path in root.rglob("*"):
@@ -52,7 +56,8 @@ def preflight(info, root):
     return report
 
 
-def parameters(seed, options):
+def parameters(seed: int, options: dict) -> dict:
+    """Draw a reproducible set of geometric and photometric changes for one variant."""
     rng = np.random.default_rng(seed)
     def draw(key):
         return float(rng.uniform(-options[key], options[key]))
@@ -62,15 +67,19 @@ def parameters(seed, options):
                 noise_sigma=float(rng.uniform(0, options["noise"])))
 
 
-def source_points(row):
+def source_points(row: pd.Series) -> np.ndarray:
     # Undo the extractor's isotropic shoulder centering for a pre-warp crop check.
+    """Recover five core landmark positions in pixels from shoulder-relative coordinates."""
     width, height = row.image_width, row.image_height
     origin = np.array([row.shoulder_midpoint_x * width, row.shoulder_midpoint_y * height])
     return origin + row.shoulder_width_norm * width * np.array(
         [[row[f"lm_{name}_x"], row[f"lm_{name}_y"]] for name in CORE])
 
 
-def transform(image, points, params, seed):
+def transform(image: np.ndarray, points: np.ndarray, params: dict, seed: int) -> np.ndarray:
+    """Warp a BGR image and preserve the original resolution and uint8 pixel type.
+    Points are in source pixels. The seed fixes the noise independently of the
+    parameter draw. Raise ValueError when the warp crosses the core crop margin."""
     h, w = image.shape[:2]
     if not np.isfinite(points).all():
         raise ValueError("invalid_source_landmarks")
@@ -98,7 +107,8 @@ def transform(image, points, params, seed):
     return result
 
 
-def quality(image, candidate):
+def quality(image: np.ndarray, candidate: np.ndarray) -> None:
+    """Reject extreme exposure or excessive loss of contrast or sharpness relative to the source."""
     def stats(frame):
         gray = cv2.cvtColor(cv2.resize(frame, (320, 240), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
         return gray.mean(), gray.std(), cv2.Laplacian(gray, cv2.CV_32F).var()
@@ -109,6 +119,7 @@ def quality(image, candidate):
 
 
 def extract(candidate, pose, extractor):
+    """Extract pose features and a 576-value visual embedding from the same transformed pixels."""
     import posture_mobilenet as pm
     from mediapipe_group import mediapipe_preprocessing as mpp
     features, diag = mpp.extract_features_from_image(candidate, pose=pose)
@@ -126,7 +137,13 @@ def extract(candidate, pose, extractor):
     return features, dict(zip(PRE, vector, strict=True))
 
 
-def generate(folder, train, mp, variants, seed, options):
+def generate(
+    folder: Path, train: pd.DataFrame, mp: pd.DataFrame, variants: int, seed: int, options: dict
+) -> None:
+    """Create a training-only augmentation cache in a fresh directory.
+    Check that all eligible training IDs are present with their original labels.
+    Record every attempt in the manifest and include only unique accepted
+    images in both feature tables. Validate the combined tables after writing."""
     import posture_mobilenet as pm
     from mediapipe_group import mediapipe_preprocessing as mpp
     eligible, _, _ = fe.load_data()

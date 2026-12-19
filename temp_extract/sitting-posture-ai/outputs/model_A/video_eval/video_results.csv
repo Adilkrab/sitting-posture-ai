@@ -1,0 +1,5 @@
+clip,condition,true_label,n_frames,detection_rate,flip_rate_raw,flip_rate_smoothed,mean_confidence,pipeline_fps,accuracy_raw,accuracy_smoothed,ms_mediapipe,ms_mobilenet,ms_transform_mlp,ms_total
+webcam_good_2,webcam,good,600,1.0,0.0,0.0,0.6523,25.9,1.0,1.0,32.8,0.0,5.78,38.58
+webcam_side_lean_2,webcam,side_lean,600,1.0,0.0033,0.0033,0.563,26.2,0.9683,0.9667,32.45,0.0,5.73,38.19
+webcam_slouching_2,webcam,slouching,600,1.0,0.0033,0.0033,0.8882,27.4,0.9717,0.9717,30.75,0.0,5.73,36.48
+webcam_slumping_2,webcam,slumping,600,1.0,0.0033,0.0033,0.8724,28.5,0.9883,0.99,29.93,0.0,5.11,35.04

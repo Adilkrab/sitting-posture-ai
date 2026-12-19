@@ -89,3 +89,38 @@ def test_augmentation():
         transform(image, points - 500, params, 42)
     with pytest.raises(ValueError, match="exposure"):
         quality(image, np.zeros_like(image))
+
+
+def test_geometric_schema_rejected_before_imputation():
+    train = pd.DataFrame({name: [1., 3.] for name in fe.GEOMETRIC})
+    transformer = fe.fit_mediapipe(train)
+    missing = fe.GEOMETRIC[0]
+    incomplete = train.drop(columns=missing)
+    with pytest.raises(ValueError, match=missing):
+        fe.fit_mediapipe(incomplete)
+    with pytest.raises(ValueError, match=missing):
+        fe.apply_mediapipe(transformer, incomplete)
+    duplicate = pd.concat([train, train[[missing]]], axis=1)
+    with pytest.raises(ValueError, match="Duplicate"):
+        fe.apply_mediapipe(transformer, duplicate)
+    # Entire schema present: individual missing values still use training medians.
+    with_nan = train.iloc[[0]].copy()
+    with_nan.loc[:, missing] = np.nan
+    assert fe.apply_mediapipe(transformer, with_nan)[0, 0] == 0.
+    np.testing.assert_array_equal(fe.apply_mediapipe(transformer, train[train.columns[::-1]]),
+                                  fe.apply_mediapipe(transformer, train))
+
+
+def test_shared_ema_reference():
+    """Reference probability sequence is also exercised in the browser tests."""
+    from model_B.predict_b import TemporalSmoother
+
+    reference = json.loads((ROOT / "tests/fixtures/ema_reference.json").read_text())
+    smoother = TemporalSmoother(reference["alpha"], reference["reset_after"])
+    for step in reference["steps"]:
+        label = smoother.missed() if step["input"] is None else smoother.update(step["input"])[0]
+        assert label == step["label"]
+        if step["state"] is None:
+            assert smoother.state is None
+        else:
+            np.testing.assert_allclose(smoother.state, step["state"], rtol=0, atol=1e-12)

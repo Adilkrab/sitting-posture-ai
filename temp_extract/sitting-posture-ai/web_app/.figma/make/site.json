@@ -1,0 +1,10 @@
+{
+  "description": "Helps users monitor analyzer progress, understand model and loading delays, and troubleshoot when results aren’t appearing.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

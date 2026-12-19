@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="66" height="66" viewBox="0 0 66 66" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Upper body icon tile">
+<rect width="66" height="66" fill="black"/>
+<path id="Upper body outline" d="M24.5 15.5C25.5 20.5 28.5 23.5 32.5 23.5C36.5 23.5 39.5 20.5 40.5 15.5L48.5 18.5C51.5 19.5 53.5 22.5 54.5 26.5L49.5 31.5L44.5 27.5C42.5 34.5 42.5 40.5 44.5 47.5C37.5 51.5 27.5 51.5 20.5 47.5C22.5 40.5 22.5 34.5 20.5 27.5L15.5 31.5L11.5 26.5C12.5 22.5 14.5 19.5 17.5 18.5L24.5 15.5Z" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke="#A3BDD4"/>
+<path id="Torso centerline" d="M33 28V31M33 35V38M33 42V45" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke="#829BB3"/>
+</g>
+</svg>

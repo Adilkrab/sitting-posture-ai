@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -21,11 +22,12 @@ LAB = Path(__file__).resolve().parent.parent
 for p in (LAB, LAB / "feature_engineering", LAB / "mediapipe_group"):
     sys.path.insert(0, str(p))
 import feature_engineering as fe  # noqa: E402
+from model_B.video_io import atomic_csv, select_videos  # noqa: E402
 
 CLASSES = fe.CLASSES
 
 
-class ModelBPredictor:
+class PosturePredictor:
     """Frame / feature -> posture probabilities. Load once, call every frame."""
 
     def __init__(self, set_name="B", use_mediapipe=True, *, bundle=None):
@@ -77,6 +79,7 @@ class ModelBPredictor:
 
     # ---- features -> prediction (no MediaPipe needed) -------------------
     def transform(self, mediapipe_features, mobilenet_vector=None):
+        """Prepare a single frame using the saved feature order and training statistics."""
         return fe.transform_live(self.set_name, mediapipe_features, mobilenet_vector, transformer=self.transformer)
 
     def predict_features(self, mediapipe_features, mobilenet_vector=None):
@@ -89,6 +92,7 @@ class ModelBPredictor:
 
     # ---- frame -> prediction --------------------------------------------
     def mobilenet_vector(self, frame_bgr):
+        """Return the frozen 576-value Model B embedding for a BGR frame."""
         return self.extractor(self.pm.preprocess_bgr(frame_bgr)[None, ...]).numpy()[0]
 
     def predict_frame(self, frame_bgr):
@@ -116,8 +120,13 @@ class ModelBPredictor:
         return out
 
     def close(self):
+        """Release the MediaPipe detector if this predictor has a pose session."""
         if self.pose is not None:
             self.pose.close()
+
+
+# Compatibility for scripts written against the original Model B interface.
+ModelBPredictor = PosturePredictor
 
 
 class TemporalSmoother:
@@ -132,12 +141,14 @@ class TemporalSmoother:
         self.state, self.n_missed = None, 0
 
     def update(self, probs):
+        """Blend probabilities with prior detections and return the winning label and smoothed vector."""
         probs = np.asarray(probs, dtype=float)
         self.state = probs if self.state is None else self.alpha * probs + (1 - self.alpha) * self.state
         self.n_missed = 0
         return CLASSES[int(self.state.argmax())], self.state
 
     def missed(self):
+        """Return the previous label until consecutive misses clear the smoothing history."""
         self.n_missed += 1
         if self.n_missed >= self.reset_after:
             self.state = None
@@ -172,38 +183,65 @@ def evaluate_video(video_path, true_label=None, predictor=None, alpha=0.3, every
       flip_rate  : share of consecutive frames whose predicted label changes (lower = more stable).
       reaction_s : seconds after a true posture change until the prediction shows it (labelled clips).
     """
-    predictor = predictor or ModelBPredictor()
+    video_path = Path(video_path)
+    if not video_path.is_file():
+        raise FileNotFoundError(f"Video not found: {video_path}")
+    if true_label is not None and true_label not in CLASSES:
+        raise ValueError(f"Invalid video label: {true_label}")
+    if not isinstance(every_n, int) or every_n < 1:
+        raise ValueError("every_n must be a positive integer")
+    if max_frames is not None and (not isinstance(max_frames, int) or max_frames < 1):
+        raise ValueError("max_frames must be a positive integer")
+    if not 0 < alpha <= 1:
+        raise ValueError("alpha must be greater than 0 and at most 1")
     smoother = TemporalSmoother(alpha)
-    labels_csv = Path(video_path).with_suffix(".labels.csv")
-    frame_truth = (pd.read_csv(labels_csv).set_index("frame")["label"].to_dict()
-                   if labels_csv.exists() else None)
+    labels_csv = video_path.with_suffix(".labels.csv")
+    frame_truth = None
+    if labels_csv.exists():
+        labels = pd.read_csv(labels_csv)
+        if (not {"frame", "label"}.issubset(labels.columns) or labels.empty
+                or not labels.label.isin(CLASSES).all()):
+            raise ValueError(f"Invalid per-frame label CSV: {labels_csv}")
+        frames = pd.to_numeric(labels.frame, errors="raise")
+        if (not np.isfinite(frames).all() or (frames < 0).any()
+                or (frames % 1 != 0).any() or frames.duplicated().any()):
+            raise ValueError(f"Invalid or duplicate frame numbers: {labels_csv}")
+        frame_truth = labels.assign(frame=frames.astype(int)).set_index("frame")["label"].to_dict()
+    owned_predictor = predictor is None
     cap = cv2.VideoCapture(str(video_path))
-    if not cap.isOpened():
-        raise FileNotFoundError(video_path)
-    fps_video = cap.get(cv2.CAP_PROP_FPS) or 30.0
     rows, i = [], -1
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        i += 1
-        if i % every_n:
-            continue
-        if max_frames and len(rows) >= max_frames:
-            break
-        r = predictor.predict_frame(frame)
-        smooth = smoother.update(r["probs"])[0] if r["person_found"] else smoother.missed()
-        rows.append({"frame": i, "time_s": round(i / fps_video, 3),
-                     "true": frame_truth.get(i) if frame_truth else true_label,
-                     "person_found": r["person_found"], "raw": r["label"], "smoothed": smooth,
-                     "confidence": r["confidence"],
-                     **{f"ms_{k}": round(v, 2) for k, v in r["timings_ms"].items()}})
-    cap.release()
+    try:
+        if not cap.isOpened():
+            raise RuntimeError(f"Unable to open video: {video_path}")
+        fps_video = cap.get(cv2.CAP_PROP_FPS)
+        if not math.isfinite(fps_video) or fps_video <= 0:
+            fps_video = 30.0
+        predictor = PosturePredictor() if owned_predictor else predictor
+        while True:
+            ok, frame = cap.read()
+            if not ok or frame is None:
+                break
+            i += 1
+            if i % every_n:
+                continue
+            if max_frames and len(rows) >= max_frames:
+                break
+            r = predictor.predict_frame(frame)
+            smooth = smoother.update(r["probs"])[0] if r["person_found"] else smoother.missed()
+            rows.append({"frame": i, "time_s": round(i / fps_video, 3),
+                         "true": frame_truth.get(i) if frame_truth else true_label,
+                         "person_found": r["person_found"], "raw": r["label"], "smoothed": smooth,
+                         "confidence": r["confidence"],
+                         **{f"ms_{k}": round(v, 2) for k, v in r["timings_ms"].items()}})
+        if not rows:
+            raise RuntimeError(f"No decodable video frames: {video_path}")
+    finally:
+        try:
+            cap.release()
+        finally:
+            if owned_predictor and predictor is not None:
+                predictor.close()
     df = pd.DataFrame(rows)
-    if save_csv:
-        df.to_csv(save_csv, index=False)
-    if df.empty:
-        return {"video": str(video_path), "n_frames": 0}
 
     det = df[df["person_found"]]
     report = {
@@ -215,7 +253,8 @@ def evaluate_video(video_path, true_label=None, predictor=None, alpha=0.3, every
         "mean_confidence": round(float(det["confidence"].mean()), 4) if len(det) else None,
         "ms_per_frame": {c[3:]: round(float(df[c].mean()), 2) for c in df.columns if c.startswith("ms_")},
     }
-    report["pipeline_fps"] = round(1000 / report["ms_per_frame"]["total"], 1)
+    total_ms = report["ms_per_frame"]["total"]
+    report["pipeline_fps"] = round(1000 / total_ms, 1) if total_ms > 0 else None
     lab = det[det["true"].notna()]
     if len(lab):
         report["accuracy_raw"] = round(float((lab["raw"] == lab["true"]).mean()), 4)
@@ -223,47 +262,47 @@ def evaluate_video(video_path, true_label=None, predictor=None, alpha=0.3, every
     if frame_truth:
         report["reaction_s_raw"] = _reaction_time(det.reset_index(drop=True), "raw", fps_video)
         report["reaction_s_smoothed"] = _reaction_time(det.reset_index(drop=True), "smoothed", fps_video)
+    if save_csv:
+        atomic_csv(df, save_csv)
     return report
 
 
 def evaluate_videos(manifest_csv, out_dir=None, *, clips=None, **kw):
     """manifest_csv columns: video_path, label (empty = per-frame labels file / unknown), optional condition."""
+    # Preflight the selected entries before loading models or writing results.
+    manifest = select_videos(manifest_csv, clips)
     out_dir = Path(out_dir or LAB / "outputs" / "model_B" / "video_eval")
     out_dir.mkdir(parents=True, exist_ok=True)
-    predictor = kw.pop("predictor", None) or ModelBPredictor()
+    predictor = kw.pop("predictor", None)
+    owned_predictor = predictor is None
     reports = []
-    manifest = pd.read_csv(manifest_csv)
-    if clips is not None:
-        stems = manifest["video_path"].map(lambda path: Path(path.replace("\\", "/")).stem)
-        if not stems.is_unique:
-            raise ValueError("Duplicate video filenames in manifest")
-        manifest = manifest.set_index(stems).loc[clips]
-    for _, row in manifest.iterrows():
-        # A teammate may have recorded on another machine. Resolve beside the manifest.
-        if not Path(row["video_path"]).is_file():
-            local = Path(manifest_csv).parent / Path(row["video_path"].replace("\\", "/")).name
-            row = row.copy()
-            row["video_path"] = str(local)
-        label = row.get("label")
-        label = label if isinstance(label, str) and label else None
-        rep = evaluate_video(row["video_path"], label, predictor,
-                             save_csv=out_dir / f"{Path(row['video_path']).stem}_frames.csv", **kw)
-        flat = {"clip": Path(row["video_path"]).stem, "condition": row.get("condition")}
-        flat |= {k: v for k, v in rep.items() if not isinstance(v, dict) and k != "video"}
-        flat |= {f"ms_{k}": v for k, v in rep.get("ms_per_frame", {}).items()}
-        reports.append(flat)
-        print(flat)
-    df = pd.DataFrame(reports)
-    df.to_csv(out_dir / "video_results.csv", index=False)
-    return df
+    try:
+        if owned_predictor:
+            predictor = PosturePredictor()
+        for _, row in manifest.iterrows():
+            label = row["label"] or None
+            rep = evaluate_video(row["video_path"], label, predictor,
+                                 save_csv=out_dir / f"{Path(row['video_path']).stem}_frames.csv", **kw)
+            flat = {"clip": Path(row["video_path"]).stem, "condition": row.get("condition")}
+            flat |= {k: v for k, v in rep.items() if not isinstance(v, dict) and k != "video"}
+            flat |= {f"ms_{k}": v for k, v in rep.get("ms_per_frame", {}).items()}
+            reports.append(flat)
+            print(flat)
+        df = pd.DataFrame(reports)
+        atomic_csv(df, out_dir / "video_results.csv")
+        return df
+    finally:
+        if owned_predictor and predictor is not None:
+            predictor.close()
 
 
 def run_webcam(camera=0, alpha=0.3, *, model="B", bundle=None):
-    predictor = ModelBPredictor(model, bundle=bundle)
+    predictor = PosturePredictor(model, bundle=bundle)
     title = f"Model {model} (Q to quit)"
     smoother = TemporalSmoother(alpha)
-    cap = cv2.VideoCapture(camera)
+    cap = None
     try:
+        cap = cv2.VideoCapture(camera)
         if not cap.isOpened():
             raise RuntimeError(f"Cannot open camera {camera}. Check camera permissions or try --camera 1.")
         while True:
@@ -283,12 +322,20 @@ def run_webcam(camera=0, alpha=0.3, *, model="B", bundle=None):
             if (cv2.waitKey(1) & 0xFF) in (ord("q"), ord("Q")):
                 break
     finally:
-        cap.release()
-        cv2.destroyAllWindows()
-        predictor.close()
+        try:
+            if cap is not None:
+                cap.release()
+        finally:
+            try:
+                cv2.destroyAllWindows()
+            except cv2.error:
+                pass
+            finally:
+                predictor.close()
 
 
 def main():
+    """Select a model and input mode and release owned resources on exit."""
     ap = argparse.ArgumentParser(description="Sitting posture prediction")
     sub = ap.add_subparsers(dest="cmd", required=True)
     image = sub.add_parser("image")
@@ -311,7 +358,12 @@ def main():
         ap.error("--alpha must be greater than 0 and at most 1")
     if a.cmd == "webcam":
         return run_webcam(a.camera, a.alpha, model=a.model, bundle=a.bundle)
-    predictor = ModelBPredictor(a.model, bundle=a.bundle)
+    clips = None
+    if a.cmd == "videos":
+        if a.session is not None:
+            clips = [f"webcam_{label}_{a.session}" for label in CLASSES]
+        select_videos(a.manifest, clips)
+    predictor = PosturePredictor(a.model, bundle=a.bundle)
     try:
         if a.cmd == "image":
             predictor.close()
@@ -322,9 +374,6 @@ def main():
         elif a.cmd == "video":
             print(json.dumps(evaluate_video(a.path, a.label, predictor, alpha=a.alpha), indent=2))
         else:
-            clips = None
-            if a.session is not None:
-                clips = [f"webcam_{label}_{a.session}" for label in CLASSES]
             out = a.out or LAB / "outputs" / f"model_{a.model}" / "video_eval"
             if out.exists():
                 out = out / time.strftime("run_%Y%m%d_%H%M%S")

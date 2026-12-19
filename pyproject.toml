@@ -16,7 +16,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.ruff]
-extend-exclude = [".research_archive", "sitting-posture-model-A", ".venv*"]
+extend-exclude = [".research_archive", "sitting-posture-model-A", ".venv*", "docs/archive"]
 line-length = 120
 target-version = "py311"
 

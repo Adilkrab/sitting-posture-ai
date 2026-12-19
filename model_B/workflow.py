@@ -12,14 +12,20 @@ import tensorflow as tf
 from sklearn.metrics import classification_report, confusion_matrix
 
 from model_B import model_b
-from model_B.predict_b import ModelBPredictor, fe
+from model_B.predict_b import PosturePredictor, fe
 
 
 def train(name, fit, folder, check=False):
+    """Validate train and validation inputs before optionally fitting an MLP.
+    With check=True, report shapes and parameters without writing a bundle.
+    Otherwise store the weights, transformer and history in a fresh directory.
+    The historical test split never enters this function."""
     tf.config.experimental.enable_op_determinism()
     config = json.loads((fe.LAB / f"models/model_{name}/model_{name}_config.json").read_text())
     source = fe.OUT_DIR / f"set_{name}_transformer.joblib"
     t = joblib.load(source)
+    if t["set"] != name or t["classes"] != fe.CLASSES or tuple(t["mediapipe"]["columns"]) != fe.GEOMETRIC:
+        raise ValueError("Prepared transformer does not match the selected model and class order")
     arrays = []
     people = set()
     for split, size in [("train", 1812), ("val", 132)]:
@@ -27,7 +33,10 @@ def train(name, fit, folder, check=False):
         if len(data) != size or not data.split.eq(split).all() or people.intersection(data.participant_id):
             raise ValueError("Invalid participant split")
         people.update(data.participant_id)
-        arrays.extend([data[t["features"]].to_numpy("float32"), data.label.map(fe.CLASSES.index).values])
+        features = data[t["features"]].to_numpy("float32")
+        if not np.isfinite(features).all() or not data.label.isin(fe.CLASSES).all():
+            raise ValueError(f"Invalid numeric features or unknown class in {split}")
+        arrays.extend([features, data.label.map(fe.CLASSES.index).values])
     if check:
         print(name, [x.shape for x in arrays], config["params"])
         return
@@ -49,7 +58,8 @@ def train(name, fit, folder, check=False):
 
 
 def evaluate(name, bundle):
-    predictor = ModelBPredictor(name, use_mediapipe=False, bundle=bundle)
+    """Score original test images with the frozen bundle and write anonymized results."""
+    predictor = PosturePredictor(name, use_mediapipe=False, bundle=bundle)
     t = predictor.transformer
     info, mp, pre = fe.load_data()
     test = info.loc[info.split == "test"]
@@ -81,6 +91,7 @@ def evaluate(name, bundle):
 
 
 def main(name, fit):
+    """Dispatch training or evaluation for the requested model."""
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="command", required=True)
     training = sub.add_parser("train")

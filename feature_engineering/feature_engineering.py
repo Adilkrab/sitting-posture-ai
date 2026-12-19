@@ -25,13 +25,15 @@ PRE = [f"mnv3pre_{i}" for i in range(576)]
 
 
 def indexed(path):
+    """Read CSV rows keyed by unique image IDs to keep feature joins one-to-one."""
     frame = pd.read_csv(path).set_index("image_id")
     if frame.index.hasnans or not frame.index.is_unique:
         raise ValueError(f"Missing or duplicate image IDs: {path}")
     return frame
 
 
-def validate(rows):
+def validate(rows: pd.DataFrame) -> None:
+    """Reject cross-split participants, ambiguous sources and augmented evaluation rows."""
     if rows[INFO_COLS + ["source_image_id"]].isna().any().any() or rows.image_id.duplicated().any():
         raise ValueError("Missing metadata or duplicate image IDs")
     if (not rows.label.isin(CLASSES).all() or not rows.split.isin(["train", "val", "test"]).all()
@@ -53,6 +55,7 @@ def validate(rows):
 
 
 def check_keys(info, features):
+    """Require matching image IDs, participant IDs and labels across feature tables."""
     if not info.index.isin(features.index).all():
         raise ValueError(f"Missing features for {list(info.index.difference(features.index)[:3])}")
     for key in IDENTITY:
@@ -60,7 +63,10 @@ def check_keys(info, features):
             raise ValueError(f"Inconsistent {key}")
 
 
-def load_data(augmentation=None):
+def load_data(augmentation: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Load the eligible originals and optional accepted training variants.
+    Return metadata, raw pose features and the 576-column visual table. Both feature
+    tables are keyed by image ID. No preprocessing statistics are fitted here."""
     meta = indexed(SOURCE / "metadata_clean.csv")
     split = indexed(SPLIT_CSV)
     mp, pre = indexed(MEDIAPIPE_CSV), indexed(MOBILENET_PRE_CSV)
@@ -128,8 +134,19 @@ GEOMETRIC = (
 )
 
 
-def fit_mediapipe(train):
+def require_geometric_columns(rows, columns):
+    """Reject missing or ambiguous input columns; individual NaNs remain imputable."""
+    missing = [column for column in columns if column not in rows.columns]
+    if missing:
+        raise ValueError("Missing selected MediaPipe columns: " + ", ".join(missing))
+    if not rows.columns.is_unique:
+        raise ValueError("Duplicate MediaPipe feature columns")
+
+
+def fit_mediapipe(train: pd.DataFrame) -> dict:
+    """Fit medians and a standardizer on the 21 ordered training features."""
     columns = list(GEOMETRIC)
+    require_geometric_columns(train, columns)
     if train[columns].isna().all().any():
         raise ValueError("Cannot impute an entirely missing geometric feature")
     medians = train[columns].median() # used to fill missing values
@@ -137,13 +154,16 @@ def fit_mediapipe(train):
     return {"mode": "geometric", "columns": columns, "medians": medians, "scaler": scaler}
 
 
-def apply_mediapipe(t, rows):
-    X = rows.reindex(columns=t["columns"]).fillna(t["medians"])
+def apply_mediapipe(t: dict, rows: pd.DataFrame) -> np.ndarray:
+    """Select columns in saved order, impute individual NaNs and standardize each row."""
+    require_geometric_columns(rows, t["columns"])
+    X = rows.loc[:, t["columns"]].fillna(t["medians"])
     return t["scaler"].transform(X.values)
 
 
 # MobileNetV3 features (only for Set B)
 def fit_mobilenet(train, pca_variance=None):
+    """Fit the visual scaler and optional variance-based PCA using training rows only."""
     columns = [c for c in train.columns if c.startswith("mnv3")]
     scaler = StandardScaler().fit(train[columns].values)
     pca = None
@@ -154,6 +174,7 @@ def fit_mobilenet(train, pca_variance=None):
 
 
 def apply_mobilenet(t, X):
+    """Transform a batch in the original embedding column order using the fitted scaler and PCA."""
     X = t["scaler"].transform(X)
     if t["pca"] is not None:
         X = t["pca"].transform(X)
@@ -161,13 +182,19 @@ def apply_mobilenet(t, X):
 
 
 def mobilenet_names(t):
+    """Return visual column names in the order produced by the fitted transform."""
     if t["pca"] is not None:
         return [f"mnv_pc{i}" for i in range(t["pca"].n_components_)]
     return t["columns"]
 
 
 # build a feature set (fit on train rows and then apply to all rows)
-def build_set(info, mp, mobilenet=None, pca_variance=0.90):
+def build_set(
+    info: pd.DataFrame, mp: pd.DataFrame, mobilenet: pd.DataFrame | None = None, pca_variance: float | None = 0.90
+) -> tuple[pd.DataFrame, dict]:
+    """Fit on training IDs and transform all splits in metadata order.
+    Return a labelled table and fitted transformer. Model B appends visual
+    features after the 21 geometric columns."""
     train_ids = info.loc[info["split"] == "train", "image_id"]
     all_ids = info["image_id"]
 
@@ -187,6 +214,7 @@ def build_set(info, mp, mobilenet=None, pca_variance=0.90):
 
 
 def main():
+    """Write one private table per split and the fitted transformer for each model."""
     info, mp, pre = load_data(AUGMENTATION)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for name in "AB":
@@ -204,12 +232,13 @@ def main():
         print(name, len(t["features"]), data.split.value_counts().to_dict())
 
 
-def transform_live(set_name, mediapipe_features, mobilenet_vector=None, *, transformer):
+def transform_live(
+    set_name: str, mediapipe_features: dict, mobilenet_vector: np.ndarray | None = None, *, transformer: dict
+) -> np.ndarray:
+    """Prepare one raw pose mapping and optional B embedding as a float32 batch of one."""
     t = transformer
     if t["set"] != set_name:
         raise ValueError("Wrong transformer for model")
-    if "experiment" in t and not set(t["mediapipe"]["columns"]).issubset(mediapipe_features):
-        raise ValueError("Missing selected MediaPipe columns")
     X = apply_mediapipe(t["mediapipe"], pd.DataFrame([mediapipe_features]))
     if set_name == "B":
         X_mnv = apply_mobilenet(t["mobilenet"], np.asarray(mobilenet_vector, dtype=float).reshape(1, -1))

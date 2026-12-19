@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def summarize(name, folder=None):
+    """Recompute metrics from session frame rows and check the consolidated CSV."""
     folder = folder or ROOT / f"outputs/model_{name}/video_eval"
     config = json.loads((ROOT / f"models/model_{name}/model_{name}_config.json").read_text())
     manifest = pd.read_csv(folder / "video_results.csv")

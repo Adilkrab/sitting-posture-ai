@@ -11,7 +11,8 @@ fe = predict_b.fe
 
 
 def main(set_name="B", split="test"):
-    pred = predict_b.ModelBPredictor(set_name, use_mediapipe=False)
+    """Compare offline and live feature predictions on the same held-out image IDs."""
+    pred = predict_b.PosturePredictor(set_name, use_mediapipe=False)
     data = pd.read_csv(fe.OUT_DIR / f"set_{set_name}_{split}.csv")
     feats = [c for c in data.columns if c not in fe.INFO_COLS]
     offline = pred.predict_processed(data[feats].values)

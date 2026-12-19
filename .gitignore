@@ -71,3 +71,12 @@ desktop.ini
 *.tiff
 *.tif
 *.pkl
+
+# Web application (retain supplied UI assets and trusted release copies).
+/web_app/node_modules/
+/web_app/dist/
+/web_app/.vite/
+!/web_app/public/assets/*.png
+!/web_app/public/favicon.png
+!/web_app/src/analyser/model_A_mlp.keras
+!/web_app/src/analyser/transformer.joblib

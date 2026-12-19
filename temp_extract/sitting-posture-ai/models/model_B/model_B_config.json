@@ -1,0 +1,31 @@
+{
+  "experiment": "E4",
+  "model": "B",
+  "mode": "geometric",
+  "input_dim": 155,
+  "classes": [
+    "good",
+    "side_lean",
+    "slouching",
+    "slumping"
+  ],
+  "params": {
+    "hidden_units": [
+      256
+    ],
+    "dropout": 0.4,
+    "l2": 0.0001,
+    "lr": 0.001,
+    "input_noise": 0.0,
+    "batch_norm": false,
+    "batch_size": 32
+  },
+  "seed": 42,
+  "n_params": 40964,
+  "best_epoch": 1,
+  "pca_variance": 0.9007544649962499,
+  "hashes": {
+    "transformer.joblib": "043bb52c8dd3df0543c05ea3193468ab81fdebf2fb7fb9c74237eb8bcfd88c4a",
+    "model_B_mlp.keras": "760c470973b6f851533eef5ab5860a5f9a0f72d6df7c45770d156f92d265bb87"
+  }
+}
