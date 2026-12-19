@@ -11,6 +11,14 @@ Both trained models are included. Model A is used in the BeAligned web applicati
 
 > **Private academic submission.** This ZIP contains webcam recordings and feature tables that may identify participants. Restrict access to authorized team members and assessors. Keep the recordings and participant tables out of public repositories.
 
+## Live Web Application
+
+BeAligned, the web-based posture feedback app, is hosted online. You don't need to install anything:
+
+**https://dwarf-move-32878011.figma.site/**
+
+Open the link in a current browser, select **Enable camera**, grant camera permission and sit facing the webcam. Select **End session** to stop. The app uses Model A for live feedback.
+
 ## How to Run
 
 Extract the ZIP and open a terminal in the `sitting-posture-ai` folder. Do not move individual files out of their folders. No Git clone or access to the team's Drive is required for the workflows below.
